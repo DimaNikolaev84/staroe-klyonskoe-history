@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', W=236,H=76;
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').trim(); 
-let idx=0,mode=matchMedia('(max-width:720px)').matches?'list':'map',zoom=1,selected='ir',search='',savedMode=mode;
+let idx=0,mode=matchMedia('(max-width:720px)').matches?'list':'map',zoom=1,selected='sty',search='',savedMode=mode;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function el(tag,attrs={},str){const a=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);if(str)a.textContent=str;return a}
 function cardText(node){const id=node[0];return node[3]+' '+node[4]+' '+node[5]+' '+node[6]+(id==='yuda'?' Юдка Юды Юде':'');}
