@@ -1,56 +1,345 @@
 'use strict';
-const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', W=236,H=76;
-const norm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/лепех/g,'лепих').trim(); 
-let idx=0,mode=matchMedia('(max-width:720px)').matches?'list':'map',zoom=1,selected='sty',search='',savedMode=mode;
+const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function el(tag,attrs={},str){const a=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))a.setAttribute(k,v);if(str)a.textContent=str;return a}
-function cardText(node){const id=node[0];return node[3]+' '+node[4]+' '+node[5]+' '+node[6]+' '+({yuda:'Юдка Юды Юде',alex:'Александрик Юдин',marfa:'Матвеева',petr:'Никитин',ir:'Зотова',aly:'Алексей Юдин'}[id]||'');}
-function publicPortrait(id,name){const label={ir:'Фрагмент фото с памятника',petr:'Фрагмент фото с памятника',pp:'Фрагмент алфавитной карточки; опознан семьёй'};return Object.hasOwn(label,id)?'<img class="public-portrait" src="portraits/'+id+'.jpg" alt="'+esc(name)+'"><small class="public-caption">'+label[id]+'</small>':''}
-function familyStories(id){const items=STORIES[id];if(!Array.isArray(items))return '';return '<section class="family-stories" aria-label="Истории и документы"><h4>Истории и документы</h4>'+items.map(([heading,body,source])=>'<details><summary>'+esc(heading)+'</summary><p>'+esc(body)+'</p><small>'+esc(source)+'</small></details>').join('')+'</section>'}
-function detail(n,branch){if(!n){$('detail').innerHTML='<span class="label">Семейная карточка</span><h3>Выбери человека</h3><p>Здесь появятся родственные связи и архивный источник.</p>';return;}
- let [,x,y,name,surname,meta,body,src]=n;
- const group=GROUPS[branch], relations=new Map();
- for(const [bi,g] of GROUPS.entries())for(const e of g[5]){
-  if(e[0]!==n[0]&&e[1]!==n[0])continue;
-  const id=e[0]===n[0]?e[1]:e[0], other=g[4].find(x=>x[0]===id);
-  if(!other)continue;
-  const kind={work:'принято в рабочем древе',hyp:'гипотеза',marry:'брак',kin:'родственная связь',brother:'брат (по семейным сведениям)'}[e[2]]||(e[0]===n[0]?'ребёнок':'родитель');
-  if(!relations.has(id)||bi===branch)relations.set(id,{id,bi,other,kind});
+const norm=s=>s.toLowerCase().replaceAll('ё','е').replaceAll('лепех','лепих').trim();
+const docs=[
+ ['1858','Ревизская сказка','Семья Григория Ачкасова','ГАРО 129/54/108, т. 3, двор № 113','gr eg peac',['20210831_152913.jpg','20210831_152916.jpg']],
+ ['1876','Метрическая книга','Венчание Никиты и Епистимии','17 октября по старому стилю · часть II, № 18','nik epis eg peac',['IMG_6317.JPG']],
+ ['1893','Метрическая книга','Рождение Петра Никитовича','9 июня по старому стилю · часть I, № 58','petr nik marfa',['IMG_8263.JPG']],
+ ['1906','Исповедная роспись','Дом Ивана Абрамовича Ожерельева','Погореловка · ГАРО 627/165/16, двор № 222','ivanabr zot mat ir eli sta and',['20210826_144555.jpg','20210826_144602.jpg']],
+ ['1912','Метрическая книга','Венчание Петра и Ирины','1 октября по старому стилю · часть II, № 17','petr ir',['IMG_8173.JPG']],
+ ['1913','Метрическая книга','Рождение Петра Петровича','21 августа по старому стилю · часть I, № 119','pp petr ir',['IMG_8243.JPG']],
+ ['1664','Сметная книга','Степан Данилов и его сыновья','РГАДА 210/6е/15, л. 162–162 об.','sty yuda fed',['20221226_180954.jpg','20221226_180958.jpg']],
+ ['1675','Сметная книга','Юдка Степанов на городовой службе','РГАДА 210/6е/23, л. 190, расшифровка на с. 131','yuda',['20221227_155913.jpg']],
+ ['1697','Разборная книга','Служба Юды в Клёнском','РГАДА 210/6д/169, л. 362','yuda',['IMG_0636.JPG']],
+ ['1795','Ревизская сказка','Семья Филиппа Лепихова','ГАРО 129/7/77, л. 830','phil art er',['20210907_135739.jpg']],
+ ['1834','Ревизская сказка','Три поколения семьи Ерофея','ГАРО 129/32/163, двор № 188','er ivaner ivani',['20210816_145934.jpg','20210816_145946.jpg']],
+ ['1944','Алфавитная карта','Пётр Петрович на службе','Форма № 1 · сведения о службе за 1944 год','pp',['00000117.jpg']],
+ ['1939–1955','Учётно-послужная картотека','Служба Григория Лепихова','Подольский РВК · Черноморский флот','gp',['2026-11-16_16-30-47.png','2026-11-16_16-30-14.png']],
+ ['1944','Наградной лист','Медаль Ушакова','21 апреля 1944 года · Григорий Петрович Лепихов','gp',['00000298.jpg']],
+ ['1945','Наградной лист','Орден Красной Звезды','30 сентября 1945 года · Григорий Петрович Лепихов','gp',['00000972.jpg']],
+ ['1944–1954','Картотека награждений','Награды Григория Лепихова','Медали и два ордена Красной Звезды','gp',['2026-11-16_16-32-25.png']]
+];
+const extracts=[
+ 'В одном дворе с Григорием Семёновым записаны сыновья Егор, 10 лет, и Пётр, 6 лет. Епистимия в этом дворе не названа.',
+ 'Никита Иванович Лепихов и Епистимия Григорьевна Ачкасова венчались 17 октября. Поручителями по невесте были Пётр и Егор Григорьевичи Ачкасовы. Их родство с невестой требует проверки.',
+ 'Пётр родился и был крещён 9 июня. Его родители — Никита Иванов Лепихов и Марфа Матвеева. В записи отмечен второй брак Никиты и первый брак Марфы.',
+ 'В семье Зота Ивановича и Матрёны Алексеевны указаны две дочери. Ирине 11 лет, Елисавете 8.',
+ 'Жениху Петру Никитину Лепихову 19 лет, невесте Ирине Зотовой Ожерельевой 17. По новому стилю венчание состоялось 14 октября.',
+ 'У Петра и Ирины родился сын Пётр. Его крестили в день рождения, 3 сентября по новому стилю.',
+ 'Степан Данилов состоял на городовой службе. В записи названы Фетька в рейтарах, Юдка 17 лет и Якушка 10 лет. Который из двух возможных тёзок в писцовой книге был рейтаром, пока неизвестно.',
+ 'По расшифровке, Юдка Степанов состоял на городовой службе. В записи также упомянут его брат Якушка.',
+ 'В книге указано, что Юда нёс городовую службу без жалованья с поместья в селе Клёнском.',
+ 'В ревизии однодворцев указано, что Филипп умер в 1792 году. В семье перечислены его сыновья Дмитрий, Артемий и Кузьма.',
+ 'В списке однодворцев записаны глава двора Ерофей, его сын Иван и внук Иван.',
+ 'На карте с фотографией указаны имя и отчество Петра Петровича, год рождения 1913 и звание рядового. Дата составления карты не указана.',
+ 'В картотеке указаны служба на эсминце «Бодрый», звание капитана и окончание службы 18 января 1955 года. Сводная запись приводит две даты рождения.',
+ 'В наградном листе Григорий назван старшим краснофлотцем. В документе упомянуто его участие в обороне Одессы.',
+ 'В наградном листе описано, как в июле 1942 года в Поти Григорий тушил пожар на корабле.',
+ 'В картотеке указаны два ордена Красной Звезды, медаль Ушакова, медали «За боевые заслуги», «За оборону Одессы», «За оборону Севастополя» и «За оборону Кавказа».'
+];
+// A social estate alone does not establish a trade. Keep uncertain identities explicit.
+const estate1795='ГАРО 129/7/77, л. 830 (№ 272 по внутренней описи)';
+const estate1834='ГАРО 129/32/163, двор № 188';
+const wedding1912='Метрическая книга, 1912, часть II, № 17';
+const serviceQuotes={
+ sty:{
+  text:'Степан Данилов сын Лепехов в городовой службе на мерине с пищалью Государевою.',
+  page:125,doc:6
+ },
+ yuda:{
+  text:'Юдка Степанов сын Лепехов в городовой службе на меринке с пищалью. У него брат Якушка 15 лет. Поместья 60 чети.',
+  page:131,doc:7
  }
- const linked=[...relations.values()].map(({id,bi,other,kind})=>'<li><button type="button" class="quiet relation" data-id="'+esc(id)+'" data-branch="'+bi+'">'+esc(other[3])+'</button> <small>'+esc(kind)+'</small></li>').join('');
- $('detail').innerHTML='<span class="label">'+esc(group[1])+'</span><h3>'+esc(name)+'</h3><p class="meta">'+esc(surname)+' · '+esc(meta)+'</p>'+publicPortrait(n[0],name+' '+surname)+'<p>'+esc(body)+'</p><p class="ref"><b>Источник:</b> '+esc(src)+'</p>'+(linked?'<ul class="relations">'+linked+'</ul>':'')+familyStories(n[0]); 
- $('detail').querySelectorAll('button.relation').forEach(b=>b.onclick=()=>choose(Number(b.dataset.branch),b.dataset.id));
+};
+function serviceQuote(key){
+ const quote=serviceQuotes[key];
+ if(!quote)return '';
+ const {text,page,doc}=quote;
+ const [year,,,ref]=docs[doc];
+ return '<figure class="quotation"><blockquote>«'+esc(text)+'»</blockquote>'+
+  '<figcaption>Сметная книга, '+year+' год · Печатная расшифровка, с. '+page+'<br>'+esc(ref.split(', расшифровка')[0])+
+  '<br><button data-doc="'+doc+'">Открыть архивный лист ↗</button></figcaption></figure>';
 }
-function choose(i,id){idx=i;selected=id;if(search){$('query').value='';search='';mode=savedMode}render();requestAnimationFrame(()=>{const heading=$('detail').querySelector('h3');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}if(window.innerWidth<=768){$('detail').scrollIntoView({block:'nearest'});return;}if(mode==='map'){const view=$('canvas'),n=GROUPS[idx][4].find(x=>x[0]===selected);if(n){view.scrollLeft=Math.max(0,(n[1]+W/2)*zoom-view.clientWidth/2);view.scrollTop=Math.max(0,(n[2]+H/2)*zoom-view.clientHeight/2);}}});}
-function linePath(a,b,type,group){
- const ax=a[1]+W/2,bx=b[1]+W/2,ay=a[2],by=b[2]; 
- if(ay===by){let left=a[1]<b[1]?a:b,right=left===a?b:a;return 'M'+(left[1]+W)+','+(ay+H/2)+' H'+right[1];}
- if(group==='main'&&['zot','mat'].includes(a[0])&&['ir','eli'].includes(b[0])){
-  let lane=a[0]==='zot'?1074:771;let entry=b[0]==='ir'?by-20:by-12;
-  return 'M'+ax+','+(ay+H)+' V'+(ay+H+9)+' H'+lane+' V'+entry+' H'+bx+' V'+by;
+const profiles={
+ pp:['Служба','В алфавитной карте Пётр записан рядовым. В ней упомянута служба в действующей армии в 1944 году. Фотография взята из этой карты. Имя, отчество и год рождения совпадают, но место рождения не указано. Принадлежность снимка стоит подтвердить по семейным фотографиям.','Алфавитная карта, форма № 1 · 00000117.jpg'],
+ gp:['Служба','В 1939 году Григория призвал Подольский райвоенкомат. Он служил на эсминце «Бодрый» Черноморского флота. В июле 1942 года в Поти участвовал в тушении пожара на корабле. В учётной карточке указаны звание капитана и дата окончания службы — 18 января 1955 года.','Учётно-послужная картотека и наградной лист 1945 года'],
+ sty:['Служба','В той же записи перечислены сыновья Степана. Фетька служил в рейтарах, дома оставались 17-летний Юдка и 10-летний Якушка.','РГАДА 210/6е/15, л. 162–162 об.'],
+ yuda:['Служба','В разборной книге 1697 года сказано, что Юда нёс городовую службу с поместья в Клёнском без жалованья.','РГАДА 210/6д/169, л. 362'],
+ fed:['Служба · возможное совпадение','В 1664 году сын Степана Данилова Фетька служил в рейтарах. В писцовой книге 1650–1652 годов имя Федька, возможно, записано дважды. Неясно, о ком из них идёт речь.','РГАДА 210/6е/15, л. 162–162 об. и 1209/1/1014, л. 115 об.–116'],
+ phil:['Сословие','Семья Филиппа учтена среди однодворцев Старого Клёнского. Ревизия 1795 года отмечает, что сам Филипп умер в 1792 году.',estate1795],
+ art:['Сословие','В 1795 году Артемий записан в ревизии однодворцев Старого Клёнского в семье Филиппа.',estate1795],
+ er:['Сословие','Однодворец Старого Клёнского. В ревизии 1834 года Ерофей указан главой двора № 188.',estate1834],
+ ivaner:['Сословие','В 1834 году записан среди однодворцев Старого Клёнского в семье отца, Ерофея Артемьевича.',estate1834],
+ ivani:['Сословие','В 1834 году записан среди однодворцев Старого Клёнского в семье деда, Ерофея Артемьевича.',estate1834],
+ nik:['Сословие','Государственный крестьянин села Старого Клёнского. Так Никита назван при венчании в 1876 году и при крещении сына Петра в 1893 году.','Метрические книги, 1876, № 18 и 1893, № 58'],
+ petr:['Сословие','Крестьянин села Старого Клёнского. Так Пётр записан при венчании и при крещении сына.',wedding1912+' и 1913, часть I, № 119'],
+ ir:['Сословие','В записи о венчании Ирина названа «крестьянской девицей» села Старого Клёнского.',wedding1912]
+};
+for(const [key,first] of [['sta','Степан'],['and','Андрей']]){
+ profiles[key]=['Сословие · возможное совпадение','Поручитель Ирины '+first+' Иванов Ожерельев назван крестьянином Старого Клёнского. Пока не установлено, тот ли это человек, что записан в семье Зота в 1906 году.',wedding1912];
+}
+const main=GROUPS[0];
+// The family identifies the brothers. The service records do not name their parents.
+main[4].push(['gp',0,0,'Григорий Петрович','Лепихов','апрель 1919 · Старое Клёнское','По семейным сведениям, младший брат Петра Петровича. В учётно-послужной карточке стоит 20 апреля 1919 года. В сводной записи встречается и 12 апреля. Точная дата требует сверки.','Семейные сведения о родстве, учётно-послужная картотека, наградные листы 1944 и 1945 годов.']);
+main[5].push(['pp','gp','brother']);
+main[4].push(['marfa',0,0,'Марфа Матвеевна','Лепихова по мужу','мать Петра','В метрике Петра названа Марфой Матвеевой. Для неё это первый брак, для Никиты второй. Девичья фамилия неизвестна.','МК 1893 № 58']);
+main[5].push(['nik','marfa','marry'],['marfa','petr']);
+// Keep household 23 available in the Ozherelev register only.
+const household23=new Set(['alandoz','zotal','efz','vaz']);
+for(const group of GROUPS.filter(g=>['early','oz'].includes(g[0]))){
+ for(const n of group[4])if(!household23.has(n[0])&&!main[4].some(m=>m[0]===n[0]))main[4].push(n);
+ for(const edge of group[5])if(!household23.has(edge[0])&&!household23.has(edge[1])&&!main[5].some(([a,b])=>a===edge[0]&&b===edge[1]))main[5].push(edge);
+}
+// Branch-only additions must follow the merge into the main tree.
+const oz=GROUPS.find(g=>g[0]==='oz');
+const laterOz=new Set(['zot','ir','mat','eli','sta','and','anna-prokopievna-oz']);
+oz[4].push(...main[4].filter(([k])=>laterOz.has(k)));
+const ozKeys=new Set(oz[4].map(([k])=>k));
+oz[5].push(...main[5].filter(([a,b])=>ozKeys.has(a)&&ozKeys.has(b)&&(laterOz.has(a)||laterOz.has(b))));
+const census='РГАДА 1209/1/1014, л. 133 об., № 275. Писцовая книга 1650–1652 годов.';
+oz[4].push(
+ ['mikhail-nef',0,0,'Михаил Нефёдович','Ожерельев','18 лет в 1744','В ревизии 1763 года Пётр назван родным братом Михаила. В 1782 году отчество Михаила читается как Иевов, в 1795 и 1811 годах — Нефёдов.','РГАДА 350/2/1403, л. 82 об. и 350/2/1410, л. 126–126 об. ГАРО 129/1/63, л. 226.'],
+ ['omelyan-oz',0,0,'Омельян Павлов','Ожерельев','Клённая Поляна · 1650–1652','В писцовой книге названы три сына Омельяна. Связь этой семьи с Нефёдом пока не установлена.',census]
+);
+oz[5].push(['nefed','mikhail-nef','work']);
+for(const [k,first,age] of [['ofonka-oz','Офонка','17 лет'],['mikifor-oz','Микифорко','9 лет'],['stenka-oz','Стенька','4 года']]){
+ oz[4].push([k,0,0,first,'Ожерельев',age+' в 1650–1652','В писцовой книге Клённой Поляны записан сыном Омельяна Павлова. Имя приведено в форме из записи.',census]);
+ oz[5].push(['omelyan-oz',k]);
+}
+const visibleBranch=b=>GROUPS[b][0]!=='side';
+const people=new Map(),edges=[];
+GROUPS.forEach((g,b)=>{
+ for(const n of g[4]){
+  if(!people.has(n[0])) people.set(n[0],{n,branches:[],records:[]});
+  const p=people.get(n[0]);p.branches.push(b);
+  if(!p.records.some(r=>r[6]===n[6]&&r[7]===n[7]))p.records.push(n);
  }
- if(group==='main'&&a[0]==='ivanabr'&&['sta','and'].includes(b[0])){
-  let lane=1091; return 'M'+ax+','+(ay+H)+' V'+(ay+H+15)+' H'+lane+' V'+(by-11)+' H'+bx+' V'+by;
+ for(const edge of g[5]) if(!edges.some(e=>e[0]===edge[0]&&e[1]===edge[1]))edges.push(edge);
+});
+const name=id=>people.get(id).n.slice(3,5).join(' ');
+const link=id=>'<a class="chip" href="#person/'+id+'">'+name(id)+'</a>';
+const related=(ids,id)=>ids.split(' ').includes(id);
+const events=[
+ ['1650–1652','Писцовая книга Клённой Поляны','В книге названы Степан Данилов и его двоюродный брат Павлик Елизарьев.','sty pavlik ery fed yuda'],
+ ['1696–1697','Дети Юды','В списке читаются Алёшка и Александрик. Отождествление Александрика с Александром Юдовичем остаётся рабочей версией.','yuda aly alex'],
+ ['1919','Рождение Григория Лепихова','Старое Клёнское. В документах указаны две даты — 12 и 20 апреля.','gp'],
+ ['1949','Медаль «За боевые заслуги»','20 июня 1949 года · Григорий Петрович Лепихов','gp',15],
+ ['1954','Второй орден Красной Звезды','5 ноября 1954 года · Григорий Петрович Лепихов','gp',15],
+ ['1955','Окончание службы Григория','18 января 1955 года по учётно-послужной карточке.','gp',12],
+ ['1744','Братья Лепеховы','Филиппу 12 лет. С ним записаны Степан, Агап и Артамон.','phil'],
+ ['1834','Старшая линия Ожерельевых','Двор № 23. Связь этой семьи с Зотом Ивановичем пока не установлена.','alandoz zotal efz vaz'],
+ ...docs.map(([year,,title,ref,ids],i)=>[year,title,i===6?extracts[i]:ref,ids,i])
+].sort((a,b)=>parseInt(a[0])-parseInt(b[0]));
+const places=[
+ ['Старое Клёнское','В метрических книгах села сохранились записи о двух венчаниях и рождении двух поколений Лепиховых.','nik epis marfa petr ir pp gp',[1,2,4,5]],
+ ['Погореловка','В исповедной росписи 1906 года семья Ирины записана во дворе № 222.','ivanabr zot mat ir eli sta and',[3]],
+ ['Студеновка','Дворы № 359 и № 361 связывают семьи Лепиховых и Ожерельевых через браки дочерей.','ant mikh eflep evs',[]],
+ ['Клённая Поляна','Так названо место в ранней записи 1650–1652 годов.','sty pavlik ery fed yuda',[]]
+];
+let branch=0,id='ir',zoom=null,route='tree',all=false;
+const mobile=()=>matchMedia('(max-width:760px)').matches;
+const docButton=i=>'<button class="entry" data-doc="'+i+'"><img loading="lazy" alt="" src="scans/'+docs[i][5][0]+'"><span>'+docs[i][2]+'<span>'+docs[i][1]+' · '+docs[i][0]+' ↗</span></span></button>';
+// Display the original photograph through a viewport. Coordinates refer to the full JPEG.
+const portraits={
+ pp:{file:'00000117.jpg',box:'15 578 230 322',label:'Пётр Петрович Лепихов',width:1689,height:1261,source:'Алфавитная карта',folder:'scans'},
+ petr:{file:'СК00442_3.jpg',box:'1380 1270 615 861',label:'Пётр Никитович Лепихов'},
+ ir:{file:'СК00442_6.jpg',box:'1105 532 1180 1652',label:'Ирина Зотовна Ожерельева'}
+};
+function portrait(key,attributes='class="portrait"'){
+ const photo=portraits[key];
+ if(!photo)return '';
+ const [x,y,w,h]=photo.box.split(' ').map(Number);
+ const crop='ellipse('+w/2+'px '+h/2+'px at '+(x+w/2)+'px '+(y+h/2)+'px)';
+ return '<svg '+attributes+' viewBox="'+photo.box+'" role="img" aria-label="'+photo.label+'" style="overflow:hidden;border-radius:50%"><image style="clip-path:'+crop+'"  href="'+(photo.folder||'portraits')+'/'+photo.file+'" width="'+(photo.width||3120)+'" height="'+(photo.height||4208)+'"/></svg>';
+}
+function showPortrait(key){
+ const item=portraits[key];
+ $('caption').textContent=item.label+' · '+item.file;
+ $('next').hidden=true;
+ $('photo').classList.remove('big');
+ $('enlarge').textContent='Увеличить';
+ const img=$('photo').firstElementChild;
+ img.src=(item.folder||'portraits')+'/'+item.file;
+ img.alt=(item.source||'Памятник')+' · '+item.label;
+ $('viewer').showModal();
+}
+
+const archivePortraitSource=Object.freeze({ir:'Фото с памятника',petr:'Фото с памятника',pp:'Алфавитная карта'});
+function archivePortraitMarkup(key,label){
+ const source=archivePortraitSource[key]; if(!source || !Object.hasOwn(archivePortraitSource,key))return '';
+ const original='portraits-restored/'+key+'-original.jpg', restored='portraits-restored/'+key+'-nb3.jpg', preferOriginal=key==='petr';
+ const first=preferOriginal?original:restored, second=preferOriginal?restored:original;
+ const alt=String(label).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ return '<figure class="archive-portrait"><img src="'+first+'" alt="'+alt+'"><figcaption>'+source+' · '+(preferOriginal?'Оригинал':'Ретушь Nano Banana 3')+'</figcaption><details><summary>'+(preferOriginal?'Сравнить с ретушью':'Показать оригинал')+'</summary><img src="'+second+'" alt="'+alt+' — '+(preferOriginal?'ретушь':'оригинал')+'" loading="lazy"><p>'+(preferOriginal?'Ретушь Nano Banana 3. Модель изменила деталь на фуражке.':'Необработанный фрагмент архивного снимка.')+'</p></details></figure>';
+}
+
+function detail(){
+ const {n,branches,records}=people.get(id);
+ const profile=profiles[id];
+ const subtitle=n[5].split(' · ').filter(part=>!/^([0-9]{4}|ок\.|род\.|родился|умер до|венчание)/.test(part)).join(' · ');
+ const parents=edges.filter(([a,b,t])=>b===id&&!t).map(([a])=>a);
+ const siblings=[...new Set(edges.filter(([a,b,t])=>parents.includes(a)&&b!==id&&!t).map(([,b])=>b))];
+ const relations=edges.filter(([a,b])=>a===id||b===id).map(([a,b,t])=>{
+  const other=a===id?b:a;
+  const kind={brother:'Брат · по семейным сведениям',hyp:'Гипотеза',work:'Рабочая версия',marry:'Брак',kin:'Родственная связь'}[t]||(a===id?'Ребёнок':'Родитель');
+  return '<a class="entry" href="#person/'+other+'">'+portrait(other)+'<span>'+name(other)+'<span>'+kind+'</span></span></a>';
+ }).join('');
+ const papers=docs.map((d,i)=>related(d[4],id)?docButton(i):'').join('');
+ const block=(title,html)=>html?'<div class="block"><small>'+title+'</small>'+html+'</div>':'';
+ $('detail').innerHTML='<div class="row"><small>Семейная карточка</small><button id="copy">Ссылка ↗</button></div>'+
+ (portraits[id]?'<button class="memorial" title="Открыть исходный снимок" data-portrait="'+id+'">'+portrait(id)+'<span>'+(portraits[id].source||'Фото с памятника')+' ↗</span></button>':'')+
+ archivePortraitMarkup(id,portraits[id]?.label||name(id))+
+ '<h2>'+n[3]+'<br>'+n[4]+'</h2><div class="life">'+years(id)+'</div>'+(subtitle?'<div class="muted">'+subtitle+'</div>':'')+'<p>'+n[6]+'</p>'+
+ (profile?block(profile[0],serviceQuote(id)+'<p>'+esc(profile[1])+'</p><p class="muted">'+esc(profile[2])+'</p>'):'')+
+ (route==='people'?'<a class="chip primary" href="#person/'+id+'">На схему →</a>':'')+
+ (id==='gp'?block('Награды','<p>'+extracts[15]+'</p>'):'')+
+ block('Родственные связи',relations)+block('Документы',papers)+block('Братья и сёстры',siblings.map(link).join(''))+
+ block('Ветви',branches.filter(visibleBranch).map(b=>'<button class="chip" data-branch="'+b+'" data-keep="1">'+GROUPS[b][1]+'</button>').join(''))+
+ block('События',events.filter(e=>related(e[3],id)).map(e=>'<p><b>'+e[0]+'</b> · '+e[1]+'</p>').join(''))+
+ block('Датировка',lifeDates[id]?.[1])+block('Источники',records.map((r,i)=>(i?'<p>'+r[6]+'</p>':'')+'<p class="muted">'+r[7]+'</p>').join(''))+
+ '<a class="chip" href="#research">Семьи и источники ↗</a>';
+ $('detail').scrollTop=0;
+ $('copy').onclick=async()=>{
+  const url=location.href.split('#')[0]+'#person/'+id+'/'+branch;
+  try{await navigator.clipboard.writeText(url);$('copy').textContent='Скопировано'}catch{prompt('Ссылка на карточку',url)}
+ };
+}
+const canvas=$('canvas');
+const draw=(fit=false)=>treeView.draw(fit);
+function list(){
+ const words=norm($('query').value).split(/\s+/);
+ const items=[...people].filter(([k,p])=>{
+  const aliases={yuda:'Юдка Юды Юде',alex:'Александрик Юдин',ir:'Зотова Зотьевна',petr:'Никитин',mat:'Алексеевна',epis:'Епистимея',marfa:'Матвеева'};
+  const hay=norm(name(k)+' '+(aliases[k]||''));
+  return (all||words[0]||p.branches.includes(branch))&&words.every(w=>hay.includes(w));
+ }).sort((a,b)=>a[1].n[4].localeCompare(b[1].n[4],'ru'));
+ $('register').innerHTML='<small>Найдено · '+items.length+'</small>'+items.map(([k,p])=>'<button data-id="'+k+'" class="entry '+(id===k?'active':'')+'">'+portrait(k)+'<span>'+name(k)+'<span>'+[years(k),p.branches.filter(visibleBranch).map(b=>GROUPS[b][1]).join(' / ')].filter(Boolean).join(' · ')+'</span></span></button>').join('')+
+ (!items.length?'<p>Совпадений нет. Попробуйте часть имени или фамилии.</p>':'');
+}
+function render(){
+ const parts=location.hash.slice(1).split('/');
+ route=parts[0]||'tree';
+ if(route==='person'&&people.has(parts[1])){
+  id=parts[1];const bs=people.get(id).branches;
+  branch=bs.includes(+parts[2])?+parts[2]:bs.includes(branch)?branch:bs[0];
+  route='tree';
  }
- if(type==='marry'){const edge=a[1]+W/2;return 'M'+edge+','+(ay+H)+' V'+by;}
- let mid=Math.round((ay+H+by)/2);return 'M'+ax+','+(ay+H)+' V'+mid+' H'+bx+' V'+by;
+ if(route==='people')all=true;
+ if(parts[0]==='tree'){treeView.reset();branch=0;id='ir';zoom=null}
+ if(route==='tree'&&parts[0]!=='person'&&!people.get(id).branches.includes(branch))branch=people.get(id).branches[0];
+ if(!['people','timeline','places','docs','research'].includes(route))route='tree';
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+route));
+ $('query').value='';
+ $('hero').hidden=route!=='tree';
+ $('explorer').hidden=!['tree','people'].includes(route);
+ $('sources').hidden=route!=='research';
+ $('page').hidden=!$('explorer').hidden||route==='research';
+ if(!$('explorer').hidden){
+  $('board').hidden=route==='people';$('register').hidden=!$('board').hidden;
+  tabs();detail();
+  if(route==='people')list();else draw();
+ }else if(!$('page').hidden){
+  const chips=ids=>ids.split(' ').map(link).join('');
+  const grid=html=>'<div class="grid">'+html+'</div>';
+  if(route==='docs')$('page').innerHTML='<h1>Документы</h1><p>Откройте снимок, чтобы рассмотреть запись крупнее.</p>'+grid(docs.map(([year,type,title,ref,ids,files],i)=>'<article><button data-doc="'+i+'"><img class="scan" loading="lazy" alt="'+title+'" src="scans/'+files[0]+'"></button><small>'+year+' · '+type+'</small><h3>'+title+'</h3><p class="muted">'+ref+'</p><p>'+extracts[i]+'</p><button class="chip primary" data-doc="'+i+'">Смотреть · '+files.length+' фото</button><div>'+chips(ids)+'</div></article>').join(''));
+  if(route==='timeline')$('page').innerHTML='<h1>Хронология</h1><p>События и упоминания в записях XVII–XX веков</p>'+events.map(([year,title,text,ids,d])=>'<div class="event"><time>'+year+'</time><div><h3>'+title+'</h3><p>'+text+'</p>'+chips(ids)+(d!=null?docButton(d):'')+'</div></div>').join('');
+  if(route==='places')$('page').innerHTML='<h1>Места</h1><p>Названия из семейных записей</p>'+grid(places.map(([title,text,ids,files])=>'<article><h3>'+title+'</h3><p>'+text+'</p>'+chips(ids)+files.map(docButton).join('')+'</article>').join(''));
+ }
+ if(!document.body.classList.contains('expanded')){
+  if(parts[0]==='person'&&mobile())$('board').scrollIntoView();
+  else if(parts[0]!=='person')window.scrollTo(0,0);
+  else if($('board').getBoundingClientRect().bottom<200)$('board').scrollIntoView();
+ }
 }
-function draw(group){const view=$('canvas'), [key,title,baseW,baseH,nodes,edges,sections=[]]=group; const w=Math.max(baseW,...nodes.map(n=>n[1]+W+28)),h=Math.max(baseH,...nodes.map(n=>n[2]+H+28)); const old=[view.scrollLeft,view.scrollTop]; view.replaceChildren();let g=el('svg',{viewBox:'0 0 '+w+' '+h,width:w*zoom,height:h*zoom,role:'group','aria-label':title});for(const [heading,summary,y] of sections){g.append(el('text',{x:25,y:y+15,class:'branch-title'},heading),el('text',{x:25,y:y+39,class:'branch-summary'},summary),el('path',{d:'M25 '+(y+52)+' H'+(w-25),class:'branch-rule'}));}let dict=Object.fromEntries(nodes.map(n=>[n[0],n]));for(let [a,b,type] of edges)g.append(el('path',{d:linePath(dict[a],dict[b],type,key),class:'edges '+(['work','hyp'].includes(type)?'dash':type==='marry'?'marry':'')}));
- for(const n of nodes){let [id,x,y,name,surname,meta]=n;let p=el('g',{transform:'translate('+x+' '+y+')',class:'person '+((id==='alex'||id==='abr')?'working ':'')+(selected===id?'active':''),tabindex:0,role:'button','aria-label':name+' '+surname,'aria-pressed':String(selected===id),'data-id':id});p.append(el('rect',{x:0,y:0,width:W,height:H,rx:9}),el('text',{x:12,y:23,'font-size':16,'font-weight':700},name),el('text',{x:12,y:43,'font-size':14},surname),el('text',{x:12,y:63,'font-size':13,class:'caption'},meta));p.onclick=()=>choose(idx,id);p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(idx,id);requestAnimationFrame(()=>view.querySelector('[data-id="'+id+'"]')?.focus());}};g.append(p)}view.append(g);view.scrollLeft=old[0];view.scrollTop=old[1];$('reset').textContent=Math.round(zoom*100)+'%';}
-function drawList(){let out=$('register'),matches=[],seen=new Set();out.replaceChildren();(search?GROUPS: [GROUPS[idx]]).forEach(group=>group[4].forEach(n=>{if((search&&!search.split(/\s+/).every(word=>norm(cardText(n)).includes(word)))||seen.has(n[0]))return;seen.add(n[0]);matches.push([GROUPS.indexOf(group),n]);})); 
- let pane=-1;for(const [i,n] of matches){const titles=GROUPS[i][6];if(!search&&titles){const j=titles.findLastIndex(section=>section[2]<n[2]);if(j!==pane&&j>=0){pane=j;const h=document.createElement('h3');h.className='branch-divider';h.textContent=titles[j][0];out.append(h);const p=document.createElement('p');p.className='branch-divider-note';p.textContent=titles[j][1];out.append(p);}}let b=document.createElement('button');b.type='button';b.className=i===idx&&n[0]===selected?'active':'';b.innerHTML='<b>'+esc(n[3]+' '+n[4])+'</b><small>'+esc(n[5]+(search?' · '+GROUPS[i][1]:''))+'</small>';b.onClick=()=>choose(i,n[0]);b.onclick=b.onClick;out.append(b)}
- if(!matches.length)out.textContent='Никого не нашёл. Попробуй другое написание имени или фамилии.';return matches.length;
+function tabs(){
+ $('ozLinks').hidden=route!=='tree'||GROUPS[branch][0]!=='oz';
+ $('tabs').innerHTML=(route==='people'?'<button data-branch="-1" class="'+(all?'active':'')+'">Все</button>':'')+GROUPS.map((g,i)=>!visibleBranch(i)?'':'<button data-branch="'+i+'" class="'+(i===branch&&(route==='tree'||!all)?'active':'')+'">'+g[1]+'</button>').join('');
+ $('tabs').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-function render(){const group=GROUPS[idx];[...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-selected',String(i===idx)));let list=mode==='list'||search.length>0;
- $('mode-map').setAttribute('aria-pressed',String(!list));$('mode-list').setAttribute('aria-pressed',String(list));$('canvas').hidden=list;$('register').hidden=!list;$('zoomers').hidden=list;
- if(list){let m=drawList();$('hint').textContent=search?'Найдено карточек: '+m:'Нажми на имя в списке, чтобы увидеть запись.';}else{draw(group);$('hint').textContent='Карту можно прокручивать в обе стороны. Выбери карточку, чтобы увидеть источник.';}
- detail(group[4].find(n=>n[0]===selected),idx);
+function select(k,b,showDetails=true){
+ if(b==null)b=people.get(k).branches.includes(branch)?branch:people.get(k).branches[0];
+ const hash='#person/'+k+'/'+b;
+ if(location.hash!==hash)history.pushState(null,'',hash);
+ render();
+ if(showDetails&&treeView.showDetails()&&mobile()&&!document.body.classList.contains('expanded'))$('detail').scrollIntoView({block:'nearest'});
 }
-GROUPS.forEach((g,i)=>{const b=document.createElement('button');b.type='button';b.textContent=g[1];b.setAttribute('role','tab');b.onclick=()=>{idx=i;selected=null;search='';$('query').value='';mode=savedMode;$('canvas').scrollTo(0,0);render()};$('tabs').append(b)});
-function setMode(m){mode=savedMode=m;search='';$('query').value='';render();}
-$('mode-map').onclick=()=>setMode('map');$('mode-list').onclick=()=>setMode('list');$('query').oninput=e=>{search=norm(e.target.value);render()};$('plus').onclick=()=>{zoom=Math.min(1.85,zoom+.15);draw(GROUPS[idx])};$('minus').onclick=()=>{zoom=Math.max(.6,zoom-.15);draw(GROUPS[idx])};$('reset').onclick=()=>{zoom=1;draw(GROUPS[idx]);$('canvas').scrollTo(0,0)};
-function inline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`(.+?)`/g,'<code>$1</code>')}
-function part(s){if(s.startsWith('| ')){const lines=s.trim().split('\n').filter((x,i)=>i!==1);return '<div class="tablewrap"><table>'+lines.map((l,i)=>'<tr>'+l.slice(1,-1).split('|').map(v=>{const t=i?'td':'th';return '<'+t+'>'+inline(v.trim())+'</'+t+'>';}).join('')+'</tr>').join('')+'</table></div>';}if(s.startsWith('## '))return '<h3>'+inline(s.slice(3))+'</h3>';if(s.startsWith('- '))return '<ul>'+s.split('\n').map(l=>'<li>'+inline(l.slice(2))+'</li>').join('')+'</ul>';return '<p>'+inline(s)+'</p>';}
-let sections=[],curr;for(let s of NOTES.slice(2)){if(s.startsWith('# ')){curr={name:s.slice(2),children:[]};sections.push(curr);}else if(curr)curr.children.push(s)}$('notes').innerHTML='<p>'+inline(NOTES[0])+'</p>'+sections.map((s,i)=>'<details '+(!i?'open':'')+'><summary>'+esc(s.name)+'</summary>'+s.children.map(part).join('')+'</details>').join('');
-function showFromHash(){const id=location.hash.match(/^#person\/([a-z0-9-]+)$/i)?.[1];const index=GROUPS.findIndex(g=>g[4].some(n=>n[0]===id));if(index>=0){idx=index;selected=id;render();return true}return false}
-window.addEventListener('hashchange',showFromHash);if(!showFromHash())render();
+$('query').oninput=()=>{
+ const searching=!!$('query').value.trim();
+ $('board').hidden=searching||route==='people';$('register').hidden=!$('board').hidden;
+ if($('board').hidden){list();$('register').scrollTop=0}else draw();
+};
+let currentDoc=0,frame=0;
+function showDoc(i,f=0){
+ currentDoc=i;frame=f;
+ const [year,,title,,,files]=docs[i];
+ $('caption').textContent=year+' · '+title+' ('+(f+1)+'/'+files.length+')';
+ $('next').hidden=files.length===1;
+ $('photo').classList.remove('big');$('enlarge').textContent='Увеличить';
+ const img=$('photo').firstElementChild;img.src='scans/'+files[f];img.alt=title;
+ if(!$('viewer').open)$('viewer').showModal();
+}
+$('close').onclick=()=>$('viewer').close();
+$('next').onclick=()=>showDoc(currentDoc,(frame+1)%docs[currentDoc][5].length);
+$('photo').onclick=$('enlarge').onclick=e=>{
+ const area=$('photo'),img=area.firstElementChild,r=img.getBoundingClientRect();
+ const scale=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight);
+ const dx=e.target===img?(e.clientX-r.left-r.width/2)/scale:0;
+ const dy=e.target===img?(e.clientY-r.top-r.height/2)/scale:0;
+ const big=area.classList.toggle('big');
+ $('enlarge').textContent=big?'Уместить':'Увеличить';
+ if(big)area.scrollTo((img.width-area.clientWidth)/2+dx,(img.height-area.clientHeight)/2+dy);
+};
+document.addEventListener('click',e=>{
+ const target=e.target.closest('[data-id],[data-branch],[data-doc],[data-portrait]');
+ if(!target)return;
+ const d=target.dataset;
+ if(d.portrait)return showPortrait(d.portrait);
+ if(d.doc!==undefined)return showDoc(+d.doc);
+ if(d.id){
+  if(target.closest('#ozLinks')){treeView.reset();zoom=null;return select(d.id,branch,false)}
+  if(zoom<.6)zoom=null;
+  return select(d.id);
+ }
+ const b=+d.branch;
+ if(route==='people'&&!d.keep){
+  all=b===-1;if(!all)branch=b;
+  if(!all&&!people.get(id).branches.includes(branch)){id=GROUPS[b][4][0][0];detail()}
+  $('query').value='';tabs();list();$('register').scrollTop=0;
+ }else{
+  treeView.reset();zoom=null;
+  select(d.keep||(b===0&&people.get(id).branches.includes(0))?id:['ir','sty','nefed','gr'][b],b,false);
+ }
+});
+canvas.onkeydown=e=>{
+ if(e.target.dataset.id&&['Enter',' '].includes(e.key)){
+  e.preventDefault();select(e.target.dataset.id);canvas.querySelector('.active').focus({preventScroll:true});
+ }
+};
+let drag;
+canvas.onpointerdown=e=>{
+ if(e.pointerType!=='mouse'||e.button!==0)return;
+ drag=[e.clientX,e.clientY,canvas.scrollLeft,canvas.scrollTop];
+};
+canvas.onpointermove=e=>{
+ if(!drag||!e.buttons)return;
+ const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
+ if(Math.hypot(dx,dy)>4){
+  canvas.setPointerCapture(e.pointerId);canvas.classList.add('drag');
+  canvas.scrollTo(drag[2]-dx,drag[3]-dy);
+ }
+};
+window.onpointerup=window.onpointercancel=()=>{drag=null;canvas.classList.remove('drag')};
+$('fit').onclick=()=>draw(true);
+$('reset').onclick=()=>{zoom=1;draw()};
+$('plus').onclick=()=>{zoom=Math.min(2,zoom+.15);draw()};
+$('minus').onclick=()=>{zoom=Math.max(.15,zoom-.15);draw()};
+$('full').onclick=()=>{
+ const big=document.body.classList.toggle('expanded');
+ $('full').title=big?'Свернуть':'Во весь экран';
+ $('full').setAttribute('aria-label',$('full').title);
+ draw();
+};
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').open&&document.body.classList.contains('expanded'))$('full').click()});
+window.onresize=()=>{if(canvas.clientWidth)draw()};
+window.onhashchange=()=>{document.body.classList.remove('expanded');render()};
