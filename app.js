@@ -238,7 +238,7 @@ const draw=(fit=false)=>treeView.draw(fit);
 function list(){
  const words=norm($('query').value).split(/\s+/);
  const items=[...people].filter(([k,p])=>{
-  const aliases={yuda:'Юдка Юды Юде',alex:'Александрик Юдин',ir:'Зотова Зотьевна',petr:'Никитин',mat:'Алексеевна',epis:'Епистимея',marfa:'Матвеева'};
+  const aliases={yuda:'Юдка Юды Юде',alex:'Александрик Юдин',ir:'Зотова Зотьевна',petr:'Никитин',mat:'Алексеевна',epis:'Епистимея',marfa:'Матвеева','grigory-ivanov-1744-oz':'Григорий Иванов Григорей Иванов сын Ожерелев Ожирельев Ажерельев'};
   const hay=norm(name(k)+' '+(aliases[k]||''));
   return (all||words[0]||p.branches.includes(branch))&&words.every(w=>hay.includes(w));
  }).sort((a,b)=>a[1].n[4].localeCompare(b[1].n[4],'ru'));
@@ -325,7 +325,7 @@ document.addEventListener('click',e=>{
  if(d.portrait)return showPortrait(d.portrait);
  if(d.doc!==undefined)return showDoc(+d.doc);
  if(d.id){
-  if(target.closest('#ozLinks')){treeView.reset();zoom=null;return select(d.id,branch,false)}
+  if(target.closest('#ozLinks')){treeView.reset();zoom=null;return select(d.id,branch,d.openCard!==undefined)}
   if(zoom<.6)zoom=null;
   return select(d.id);
  }
