@@ -1,10 +1,13 @@
 'use strict';
 const treeView=(()=>{
- const W=248,H=100,step=274,row=154;
+ const W=248,H=100,step=270,row=168;
  let mode='family',origin,overview;
  const folded=new Set();
  const uncertain=t=>t==='work'||t==='hyp';
- const vertical=t=>!t||uncertain(t);
+ const vertical=t=>!t||t==='family'||uncertain(t);
+ // Spouse order is independent of the order in which relatives were entered.
+ const mothers=new Set(['marfa','ir','mat','anna-prokopievna-oz','epis']);
+ const parentOrder=(a,b)=>Number(mothers.has(a))-Number(mothers.has(b));
  const modes=document.querySelector('.modes');
  function reset(){mode='family';origin=null;folded.clear()}
  modes.onclick=e=>{
@@ -38,8 +41,8 @@ const treeView=(()=>{
   let k=origin;
   const labels=path.map(([a,b,t])=>{
    const down=k===a;k=down?b:a;
-   return ({marry:'брак',kin:'родственная связь',brother:'братья по семейным сведениям'}[t]||
-    (down?'ребёнок':'родитель')+(uncertain(t)?' (версия)':''));
+   return ({marry:'брак',kin:'родственная связь'}[t]||
+    (down?'ребёнок':'родитель')+(t==='family'?' (по семейным сведениям)':uncertain(t)?' (версия)':''));
   });
   const summary=[];
   for(let i=0;i<labels.length;){
@@ -53,48 +56,109 @@ const treeView=(()=>{
   }
   return summary.join(' → ')+' → '+name(id);
  }
- // Assign generation numbers within each connected component. Keep couples
- // together and centre each group of parents over their children.
- function layout(keys,lines){
-  const order='nik marfa petr ir pp gp eli mat zot sta and ivani alexey-mikhalev ivanabr anna-prokopievna-oz sty pavlik yuda ery fed alex aly vikula isai'.split(' ');
-  const priority=k=>order.includes(k)?order.indexOf(k):order.length;
-  const pos=new Map(),remaining=new Set(keys);
-  let width=0,height=0;
-  while(remaining.size){
-   const ranks=new Map([[remaining.values().next().value,0]]);
-   for(const [k,r] of ranks){
-    remaining.delete(k);
+ // Rank before folding so siblings remain aligned even if their parents disappear.
+ function generations(keys,lines){
+  const ranks=new Map();
+  for(const root of keys){
+   if(ranks.has(root))continue;
+   const component=new Map([[root,0]]);
+   for(const [k,r] of component){
     for(const [a,b,t] of lines){
      const delta=vertical(t)?1:0;
-     if(a===k&&!ranks.has(b))ranks.set(b,r+delta);
-     if(b===k&&!ranks.has(a))ranks.set(a,r-delta);
+     if(a===k&&!component.has(b))component.set(b,r+delta);
+     if(b===k&&!component.has(a))component.set(a,r-delta);
+    }
+   }
+   const lo=Math.min(...component.values());
+   const offset=component.has('alandoz')?(ranks.get('abr')??0):0;
+   for(const [k,r] of component)ranks.set(k,r-lo+offset);
+  }
+  return ranks;
+ }
+ function layout(keys,lines){
+  const order='nik marfa petr ir pp gp eli sta and zot mat ivani kor stabr ivanabr anna-prokopievna-oz alexey-mikhalev sty pavlik yuda ery fed alex aly vikula isai'.split(' ');
+  const priority=k=>order.includes(k)?order.indexOf(k):order.length;
+  const childrenByParent=new Map();
+  for(const [a,b,t] of lines)if(vertical(t)){
+   if(!childrenByParent.has(a))childrenByParent.set(a,new Set());
+   childrenByParent.get(a).add(b);
+  }
+  const siblings=(a,b)=>[...childrenByParent.values()].some(set=>set.has(a)&&set.has(b));
+  const pos=new Map(),remaining=new Set(keys);
+  const family=GROUPS[branch];
+  const levels=mode==='family'?generations(family[4].map(n=>n[0]),family[5]):generations(keys,lines);
+  const firstLevel=Math.min(...keys.map(k=>levels.get(k)));
+  let width=0,height=0;
+  while(remaining.size){
+   const root=remaining.values().next().value;
+   const ranks=new Map([[root,levels.get(root)]]);
+   for(const k of ranks.keys()){
+    remaining.delete(k);
+    for(const [a,b] of lines){
+     if(a===k)ranks.set(b,levels.get(b));
+     if(b===k)ranks.set(a,levels.get(a));
     }
    }
    const lo=Math.min(...ranks.values()),hi=Math.max(...ranks.values());
-   let left=Infinity,right=-Infinity;
    for(let r=hi;r>=lo;r--){
     const level=keys.filter(k=>ranks.get(k)===r).sort((a,b)=>priority(a)-priority(b));
     const groups=[];
     for(const k of level){
-     const group=groups.find(g=>lines.some(([a,b,t])=>!vertical(t)&&
+     const group=groups.find(g=>lines.some(([a,b,t])=>t==='marry'&&
       ((a===k&&g.includes(b))||(b===k&&g.includes(a)))));
      if(group)group.push(k);else groups.push([k]);
     }
-    let cursor=-Infinity;
+    // Keep siblings and spouses together. Only the space between households can grow.
+    const blocks=[];
+    let previous,cursor=0;
     for(const group of groups){
-     const children=lines.filter(([a,b,t])=>vertical(t)&&group.includes(a)&&pos.has(b)).map(([,b])=>pos.get(b).x);
-     const target=children.length?(Math.min(...children)+Math.max(...children))/2:0;
-     let x=Math.max(cursor,target-(group.length-1)*step/2);
-     for(const k of group){
-      pos.set(k,{x,y:(r-lo)*row});
-      left=Math.min(left,x);right=Math.max(right,x+W);
-      x+=lines.some(([a,b,t])=>(t==='brother'||t==='kin')&&group.includes(a)&&group.includes(b))?step+48:step;
+     group.sort(parentOrder);
+     const first=group[0];
+     const sibling=previous&&siblings(previous,first);
+     const kin=lines.some(([a,b,t])=>t==='kin'&&[a,b].includes(first)&&[a,b].includes(previous));
+     if(previous)cursor+=sibling?W+18:step+(kin?48:12);
+     if(!sibling)blocks.push({points:[],sum:0,count:0});
+     const block=blocks.at(-1);
+     const destinations=group.flatMap(k=>[...(childrenByParent.get(k)||[])].map(child=>pos.get(child)));
+     const xs=destinations.map(p=>p.x);
+     if(xs.length){
+      const target=(Math.min(...xs)+Math.max(...xs))/2;
+      block.sum+=target-cursor-(group.length-1)*step/2;
+      block.count++;
      }
-     cursor=x+12;
+     for(const [i,k] of group.entries()){
+      if(i)cursor+=step;
+      const point={x:cursor,y:(r-lo)*row};
+      block.points.push(point);
+      pos.set(k,point);
+      previous=k;
+     }
+    }
+    // Each block already includes its minimum gaps. Nondecreasing horizontal
+    // shifts keep blocks apart while minimising total squared centring error.
+    const pools=[];
+    for(const block of blocks){
+     if(!block.count)continue;
+     pools.push({first:block,sum:block.sum,count:block.count});
+     while(pools.length>1){
+      const a=pools.at(-2),b=pools.at(-1);
+      if(a.sum/a.count<=b.sum/b.count)break;
+      a.sum+=b.sum;a.count+=b.count;
+      pools.pop();
+     }
+    }
+    let shift=pools.length?pools[0].sum/pools[0].count:0;
+    for(const block of blocks){
+     if(pools[0]?.first===block){
+      const pool=pools.shift();
+      shift=pool.sum/pool.count;
+     }
+     for(const point of block.points)point.x+=shift;
     }
    }
-   // The 1834 household is an independent component beside the later family.
-   const offset=ranks.has('alandoz')&&!ranks.has('abr')?(pos.get('abr')?.y??0):0;
+   const xs=[...ranks.keys()].map(k=>pos.get(k).x);
+   const left=Math.min(...xs),right=Math.max(...xs)+W;
+   const offset=(lo-firstLevel)*row;
    for(const k of ranks.keys()){
     pos.get(k).x+=width-left+24;
     pos.get(k).y+=offset;
@@ -144,22 +208,45 @@ const treeView=(()=>{
    const p=pos.get('alandoz');
    svg+='<text x="'+(p.x+W/2)+'" y="'+(p.y-21)+'" text-anchor="middle" fill="#79542b" font-size="13" style="paint-order:stroke;stroke:#f0f1e8;stroke-width:5">Двор № 23 · связь с семьёй Ирины не установлена</text>';
   }
-  // Route families on separate tracks so unrelated branches never share a horizontal line.
-  const tracks=new Map();
+  // Each child has one incoming curve. Couples share a stem at their marriage line.
+  const parents=new Map(),unions=new Map();
+  const pair=(a,b)=>[a,b].sort().join('|');
+  const edge=(d,type,lit)=>'<path class="edge '+(type||'')+(lit?' highlight':'')+'" d="'+d+'"/>';
   for(const [a,b,t] of lines){
-   if(!vertical(t))continue;
-   const y=pos.get(a).y;
-   if(!tracks.has(y))tracks.set(y,new Set());
-   tracks.get(y).add(a+(uncertain(t)?'?' : ''));
+   if(vertical(t)){
+    if(!parents.has(b))parents.set(b,[]);
+    parents.get(b).push([a,t]);
+    continue;
+   }
+   const A=pos.get(a),B=pos.get(b);
+   const left=Math.min(A.x,B.x)+W,right=Math.max(A.x,B.x),y=A.y+H/2;
+   svg+=edge('M'+left+' '+y+'H'+right,t,mode==='path');
+   if(t==='marry')unions.set(pair(a,b),{x:(left+right)/2,y,children:[]});
+   if(t==='kin')svg+='<text x="'+(left+right)/2+'" y="'+(y-10)+'" text-anchor="middle" font-size="12" fill="#435e69">родня</text>';
   }
-  for(const [a,b,t] of lines){
-   const A=pos.get(a),B=pos.get(b),x=A.x+W/2,u=B.x+W/2,y=A.y+H,v=B.y;
-   const track=[...(tracks.get(A.y)||[])];
-   const mid=y+(v-y)*(track.indexOf(a+(uncertain(t)?'?' : ''))+1)/(track.length+1);
-   const d=vertical(t)?'M'+x+' '+y+'V'+mid+'H'+u+'V'+v:
-    'M'+(Math.min(x,u)+W/2)+' '+(y-H/2)+'H'+(Math.max(x,u)-W/2);
-   svg+='<path class="edge '+(t||'')+((mode==='path'||ancestors.has(a)&&ancestors.has(b))?' highlight':'')+'" d="'+d+'"/>';
-   if(t==='brother'||t==='kin')svg+='<text x="'+(x+u)/2+'" y="'+(y-12)+'" text-anchor="middle" font-size="12" fill="#435e69">'+(t==='brother'?'братья':'родня')+'</text>';
+  function curve(x,y,child,type,lit){
+   const end=pos.get(child),u=end.x+W/2,v=end.y;
+   const bend=(v-y)*.65;
+   return edge('M'+x+' '+y+' C'+x+' '+(y+bend)+' '+u+' '+(v-bend)+' '+u+' '+v,type,lit);
+  }
+  for(const [child,links] of parents){
+   const union=links.length===2&&unions.get(pair(links[0][0],links[1][0]));
+   const lit=mode==='path'||ancestors.has(child);
+   if(union&&links[0][1]===links[1][1]){
+    union.children.push({child,type:links[0][1],lit});
+   }else{
+    for(const [parent,type] of links){
+     const p=pos.get(parent);
+     svg+=curve(p.x+W/2,p.y+H,child,type,lit);
+    }
+   }
+  }
+  for(const {x,y,children} of unions.values()){
+   if(!children.length)continue;
+   const fork=y+H/2+5;
+   svg+=edge('M'+x+' '+y+'V'+fork,'stem',children.some(c=>c.lit));
+   svg+='<circle cx="'+x+'" cy="'+y+'" r="3.6" fill="#b88a47"/>';
+   for(const c of children)svg+=curve(x,fork,c.child,c.type,c.lit);
   }
   model.svg=svg+nodes.map(n=>card(n,pos.get(n[0]),ancestors.has(n[0]))).join('');
   return model;
@@ -168,7 +255,7 @@ const treeView=(()=>{
  function fan(lines){
   const sectors=[];
   function visit(key,a,b,depth,seen){
-   const parents=lines.filter(([p,c,t])=>c===key&&vertical(t)&&!seen.has(p));
+   const parents=lines.filter(([p,c,t])=>c===key&&vertical(t)&&!seen.has(p)).sort(([a],[b])=>parentOrder(a,b));
    const span=(b-a)/parents.length;
    parents.forEach(([p,,t],i)=>{
     const start=a+i*span,end=start+span;
@@ -186,7 +273,7 @@ const treeView=(()=>{
    const n=people.get(p).n;
    const width=Math.min(260,2*inner*Math.sin((end-start)/2)-14);
    const size=Math.max(9,Math.min(depth===1?14:16,width/(Math.max(n[3].length,n[4].length+2,years(p).length*.85)*.60)));
-   svg+='<g '+attrs(p,'sector')+'><title>'+esc(name(p)+' · '+years(p))+(t?' · версия':'')+'</title><path d="'+d+'" fill="hsl('+(m<0?153:39)+' 32% '+(92-depth%5*5)+'%)" class="'+(t||'')+'"/>'+
+   svg+='<g '+attrs(p,'sector')+'><title>'+esc(name(p)+' · '+years(p))+(t==='family'?' · по семейным сведениям':t?' · версия':'')+'</title><path d="'+d+'" fill="hsl('+(m<0?153:39)+' 32% '+(92-depth%5*5)+'%)" class="'+(t==='family'?'family-link':t||'')+'"/>'+
     '<text transform="translate('+point(outer-39,m)+') rotate('+(m*180/Math.PI)+')" text-anchor="middle" font-size="'+size+'"><tspan x="0" y="-14">'+esc(n[3])+'</tspan><tspan x="0" dy="1.2em">'+esc(n[4])+(t?' ?':'')+'</tspan><tspan x="0" dy="1.32em" font-family="Arial" font-size=".84em">'+years(p)+'</tspan></text></g>';
   }
   const left=Math.max(144,...sectors.map(s=>-(144+s.depth*78)*Math.sin(s.start)));
@@ -237,14 +324,28 @@ const treeView=(()=>{
   const cw=canvas.clientWidth,ch=canvas.clientHeight;
   const scale=Math.min((cw-6)/w,(ch-6)/h,1.35);
   if(fit||zoom===null&&mode==='fan')zoom=scale;
-  const couple=mode==='family'&&branch===0&&['ir','petr','pp'].includes(id);
-  if(zoom===null&&couple)zoom=Math.min(1,(cw-30)/(cw<600?W+step:W+step*3+12));
+  const couple=mode==='family'&&branch===0&&['ir','petr','pp','gp'].includes(id)&&pos.has('ir')&&pos.has('petr');
+  const span=pair=>Math.abs(pos.get(pair[1]).x-pos.get(pair[0]).x)+W;
+  const pair=['petr','ir'];
+  if(zoom===null&&couple){
+   zoom=Math.min(1,Math.max(.66,(cw-30)/span(pair)));
+  }
   if(zoom===null)zoom=Math.min(1,Math.max(.78,(cw-16)/Math.min(w,820)));
   const px=Math.max(0,(cw-w*zoom)/2),py=Math.max(0,(ch-h*zoom)/2);
   canvas.innerHTML='<svg width="'+(w*zoom+2*px)+'" height="'+(h*zoom+2*py)+'" aria-label="'+esc(title)+'"><g transform="translate('+px+' '+py+') scale('+zoom+')">'+svg+'</g></svg>';
   $('reset').textContent=Math.round(zoom*100)+'%';
   const n=pos.get(id);
-  const focus=couple&&zoom*(step+W)<=cw?(pos.get('ir').x+pos.get('petr').x)/2+(cw>=600?6:0):n.x;
+  // Keep the selected person's siblings in view whenever the row fits.
+  const relatives=new Set([id]);
+  const parents=new Set(lines.filter(([,b,t])=>b===id&&vertical(t)).map(([a])=>a));
+  for(const [a,b,t] of lines){
+   if(parents.has(a)&&vertical(t))relatives.add(b);
+   if(t==='marry'&&(a===id||b===id))relatives.add(a===id?b:a);
+  }
+  const xs=[...relatives].filter(k=>pos.has(k)).map(k=>pos.get(k).x);
+  const left=Math.min(...xs),right=Math.max(...xs);
+  const focus=zoom*(right-left+W)<=cw-4?(left+right)/2:
+   couple&&zoom*span(pair)<=cw?(pos.get(pair[0]).x+pos.get(pair[1]).x)/2:n.x;
   canvas.scrollTo(px+(focus+W/2)*zoom-cw/2,py+(n.y+H/2)*zoom-ch/2);
   const mini=$('mini');
   mini.hidden=mode==='fan'||zoom<=scale||cw<620;

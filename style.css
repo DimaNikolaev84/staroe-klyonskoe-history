@@ -52,7 +52,7 @@ input{min-width:0;width:100%;border:0;background:none;font-size:15px}
 .person.active text{fill:white}
 .person.active .family{fill:#f4d29f}
 .person:hover rect,.person:focus-visible rect{stroke:#b78147;stroke-width:3}
-.edge{fill:none;stroke:#91a99a;stroke-width:1.7}
+.edge{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:#91a99a;stroke-width:1.7}
 .edge.highlight{stroke:#28664f;stroke-width:2.6}
 .edge.marry{stroke:#b88a47;stroke-width:3}
 .edge.hyp,.edge.work{stroke:#ad593c;stroke-dasharray:6 5}
@@ -142,7 +142,8 @@ footer{flex-wrap:wrap}
 .portrait{display:block;width:40px;height:56px;flex-shrink:0;background:#eeeae0}
 .memorial{display:grid;justify-items:center;gap:7px;margin:17px auto 10px;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:zoom-in}
 .memorial .portrait{width:125px;height:175px;box-shadow:0 0 0 3px var(--card),0 0 0 4px #bcab8c}
-.edge.brother{stroke:#537180;stroke-dasharray:2 4;stroke-width:2.5}
+.edge.family,.sector .family-link{stroke:#537180;stroke-dasharray:2 5;stroke-width:2.2}
+.legend .family-link:before{border-top:2px dotted #537180}
 
 .archive-portrait{margin:1rem 0;padding:0;max-width:100%}.archive-portrait img{display:block;width:min(100%,13rem);height:auto;max-height:24rem;object-fit:contain;object-position:left;border-radius:.45rem}.archive-portrait figcaption,.archive-portrait details p{font-size:.875rem;line-height:1.4;margin:.5rem 0}.archive-portrait details{margin:.5rem 0;padding:0;background:transparent;border:0}.archive-portrait summary{font-size:.875rem;cursor:pointer;margin-bottom:.5rem}
 
@@ -165,6 +166,9 @@ footer{flex-wrap:wrap}
 .sector:hover path,.sector:focus-visible path{stroke:#a47335;fill:#ffe6b7}
 .edge.kin{stroke:#537180;stroke-dasharray:3 4}
 #board{container-type:inline-size}
+@container (max-width:800px){
+ .legend{display:none}
+}
 @container (max-width:620px){
  .legend{display:none}
  .modes{gap:0;padding:5px;justify-content:space-between}

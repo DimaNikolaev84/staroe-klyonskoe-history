@@ -82,7 +82,7 @@ for(const [key,first] of [['sta','Степан'],['and','Андрей']]){
 const main=GROUPS[0];
 // The family identifies the brothers. The service records do not name their parents.
 main[4].push(['gp',0,0,'Григорий Петрович','Лепихов','апрель 1919 · Старое Клёнское','По семейным сведениям, младший брат Петра Петровича. В учётно-послужной карточке стоит 20 апреля 1919 года. В сводной записи встречается и 12 апреля. Точная дата требует сверки.','Семейные сведения о родстве, учётно-послужная картотека, наградные листы 1944 и 1945 годов.']);
-main[5].push(['pp','gp','brother']);
+main[5].push(['petr','gp','family'],['ir','gp','family']);
 main[4].push(['marfa',0,0,'Марфа Матвеевна','Лепихова по мужу','мать Петра','В метрике Петра названа Марфой Матвеевой. Для неё это первый брак, для Никиты второй. Девичья фамилия неизвестна.','МК 1893 № 58']);
 main[5].push(['nik','marfa','marry'],['marfa','petr']);
 // Keep household 23 available in the Ozherelev register only.
@@ -178,11 +178,11 @@ function detail(){
  const {n,branches,records}=people.get(id);
  const profile=profiles[id];
  const subtitle=n[5].split(' · ').filter(part=>!/^([0-9]{4}|ок\.|род\.|родился|умер до|венчание)/.test(part)).join(' · ');
- const parents=edges.filter(([a,b,t])=>b===id&&!t).map(([a])=>a);
- const siblings=[...new Set(edges.filter(([a,b,t])=>parents.includes(a)&&b!==id&&!t).map(([,b])=>b))];
+ const parents=edges.filter(([a,b,t])=>b===id&&(!t||t==='family')).map(([a])=>a);
+ const siblings=[...new Set(edges.filter(([a,b,t])=>parents.includes(a)&&b!==id&&(!t||t==='family')).map(([,b])=>b))];
  const relations=edges.filter(([a,b])=>a===id||b===id).map(([a,b,t])=>{
   const other=a===id?b:a;
-  const kind={brother:'Брат · по семейным сведениям',hyp:'Гипотеза',work:'Рабочая версия',marry:'Брак',kin:'Родственная связь'}[t]||(a===id?'Ребёнок':'Родитель');
+  const kind={family:(a===id?'Ребёнок':'Родитель')+' · по семейным сведениям',hyp:'Гипотеза',work:'Рабочая версия',marry:'Брак',kin:'Родственная связь'}[t]||(a===id?'Ребёнок':'Родитель');
   return '<a class="entry" href="#person/'+other+'">'+portrait(other)+'<span>'+name(other)+'<span>'+kind+'</span></span></a>';
  }).join('');
  const papers=docs.map((d,i)=>related(d[4],id)?docButton(i):'').join('');
