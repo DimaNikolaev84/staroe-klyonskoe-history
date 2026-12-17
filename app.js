@@ -308,7 +308,12 @@ document.addEventListener('click',e=>{
   $('query').value='';tabs();list();$('register').scrollTop=0;
  }else{
   treeView.reset();zoom=null;
-  select(d.keep||(b===0&&people.get(id).branches.includes(0))?id:['ir','sty','nefed','gr'][b],b,false);
+  const group=GROUPS[b];
+  if(!group)return;
+  const keep=d.keep||(b===0&&people.get(id).branches.includes(b));
+  const preferred=b===0?'ir':{early:'sty',oz:'nefed',side:'gr'}[group[0]];
+  const fallback=group[4].some(([key])=>key===preferred)?preferred:group[4][0]?.[0];
+  if(keep||fallback)select(keep?id:fallback,b,false);
  }
 });
 canvas.onkeydown=e=>{
