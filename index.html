@@ -4,20 +4,68 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Старое Клёнское · Семейный архив</title>
+<title>Семейный архив · Четыре ветви рода</title>
 <link rel="stylesheet" href="style.css?v=20261217-11593">
+<style>
+html[data-archive-view="archive"] #family-home{display:none}
+html:not([data-archive-view="archive"]) #hero,html:not([data-archive-view="archive"]) #archive-main{display:none!important}
+#family-home [data-family-screen]{display:none}
+html[data-archive-view="home"] #family-home [data-family-screen="home"],
+html[data-archive-view="nikolaev"] #family-home [data-family-screen="nikolaev"],
+html[data-archive-view="kovalev"] #family-home [data-family-screen="kovalev"],
+html[data-archive-view="lepikhov"] #family-home [data-family-screen="lepikhov"],
+html[data-archive-view="okunkov"] #family-home [data-family-screen="okunkov"]{display:block}
+.family-banner{background:#173f34;color:#fffbee;border-bottom:1px solid #b89664}
+.family-banner .wrap{padding:clamp(35px,8vw,95px) 0}
+.family-banner h1{font:400 clamp(44px,7vw,100px)/1.02 Georgia,serif;letter-spacing:-.04em;margin:.22em 0}
+.family-banner p{max-width:36em;color:#e5e7d8;font-size:clamp(15px,2vw,20px)}
+.family-content{padding:clamp(24px,5vw,54px) 0 64px}
+.family-content h2{font:400 clamp(26px,4vw,44px)/1.12 Georgia,serif;margin:0 0 .6em}
+.family-side{margin:0 0 12px;color:#786047;font-weight:bold;font-size:13px}
+.family-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.family-group+.family-group{margin-top:24px}
+.family-card{min-height:145px;display:grid;grid-template-columns:auto 1fr auto;align-content:center;align-items:start;gap:6px 16px;padding:20px;background:#fffef9;border:1px solid #dbddd0;border-radius:4px}
+.family-card:hover{border-color:#a3733e;background:#fbf5e8}
+.family-num{font:700 12px/2 Arial,sans-serif;color:#866137;border-top:1px solid #b89664}
+.family-name{font:400 clamp(24px,3vw,40px)/1.1 Georgia,serif}
+.family-place{grid-column:2/4;color:#566961}
+.family-arrow{font-size:23px}
+.family-lead{font-size:18px;max-width:42em;margin:0 0 24px}
+.family-records{list-style:none;padding:0;max-width:52em;margin:0 0 28px}
+.family-records li{border-top:1px solid #dbddd0;padding:13px 0}
+.family-records a,.family-back,.family-archive-link{text-decoration:underline;text-underline-offset:.2em}
+.family-archive-link{display:inline-block;margin-top:27px}
+.family-back{display:inline-block;margin-bottom:20px}
+@media(max-width:570px){.family-grid{grid-template-columns:1fr}.family-card{min-height:96px}.family-banner .wrap{padding:34px 0}.family-content{padding-bottom:32px}}
+</style>
+<script>
+(()=>{const branchKeys=['nikolaev','kovalev','lepikhov','okunkov'];
+function setView(){const hash=location.hash.slice(1),key=hash.replace(/^branch-/,'');
+document.documentElement.dataset.archiveView=!hash||hash==='home'?'home':hash.startsWith('branch-')&&branchKeys.includes(key)?key:'archive';
+if(document.documentElement.dataset.archiveView!=='archive') window.scrollTo(0,0);}
+setView();addEventListener('hashchange',setView);addEventListener('popstate',setView);})();
+</script>
 </head>
 <body>
 <header><div class="wrap top">
-<a class="brand" href="#tree"><svg width="40" height="44" viewBox="0 0 42 46" fill="currentColor" aria-hidden="true">
+<a class="brand" href="#home"><svg width="40" height="44" viewBox="0 0 42 46" fill="currentColor" aria-hidden="true">
 <path d="M21 6Q20 36 9 42Q21 39 33 42Q22 36 21 6M21 32Q12 24 6 23Q15 28 21 36M21 26Q31 16 37 17Q30 19 21 30M21 21Q14 13 9 14L21 24"/>
 <g id="leaf"><path d="M21 14Q13 8 21 0Q29 8 21 14M17 15Q6 16 6 5Q17 5 17 15M12 22Q2 24 0 14Q10 12 12 22M14 30Q6 38 1 28Q10 24 14 30"/></g><use href="#leaf" transform="translate(42) scale(-1 1)"/></svg>Семейный архив</a>
-<nav><a href="#tree">Древо</a><a href="#people">Люди</a><a href="#timeline">Хронология</a><a href="#places">Места</a><a href="#docs">Документы</a><a href="#research">Исследования</a></nav>
+<nav aria-label="Разделы архива"><a href="#home">Главная</a><a href="#tree">Древо</a><a href="#people">Люди</a><a href="#timeline">Хронология</a><a href="#places">Места</a><a href="#docs">Документы</a><a href="#research">Исследования</a></nav>
 </div></header>
+<section id="family-home" aria-label="Четыре ветви рода">
+<div data-family-screen="home"><div class="family-banner"><div class="wrap"><div class="kicker">Семейный архив</div><h1>Четыре ветви рода</h1><p>Семейное древо, места и документы. Выберите ветвь, чтобы начать.</p></div></div>
+<div class="wrap family-content"><div class="family-group"><h2 class="family-side">По отцовской линии</h2><div class="family-grid"><a class="family-card" href="#branch-nikolaev"><span class="family-num">01</span><span class="family-name">Николаевы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Линия Василия Яковлевича</span></a><a class="family-card" href="#branch-kovalev"><span class="family-num">02</span><span class="family-name">Ковалёвы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Харьково · Смоленская губерния</span></a></div></div>
+<div class="family-group"><h2 class="family-side">По материнской линии</h2><div class="family-grid"><a class="family-card" href="#branch-lepikhov"><span class="family-num">03</span><span class="family-name">Лепиховы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Старое Клёнское · Ожерельевы и родственные линии</span></a><a class="family-card" href="#branch-okunkov"><span class="family-num">04</span><span class="family-name">Окуньковы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Шилово · Бронницкий уезд</span></a></div></div><a class="family-archive-link" href="#tree">Открыть древо Старого Клёнского →</a></div></div>
+<div data-family-screen="nikolaev"><div class="family-banner"><div class="wrap"><div class="kicker">Отцовская линия</div><h1>Николаевы</h1></div></div><div class="wrap family-content"><a class="family-back" href="#home">← Все четыре ветви</a><p class="family-lead">Ветвь Василия Яковлевича Николаева (1919–1983), танкиста и кавалера ордена Красной Звезды.</p><ul class="family-records"><li>Василий Яковлевич и его отец Яков — отправная точка ветви.</li><li>Связь Якова с Трубниковом пока не подтверждена.</li></ul></div></div>
+<div data-family-screen="kovalev"><div class="family-banner"><div class="wrap"><div class="kicker">Отцовская линия · Харьково</div><h1>Ковалёвы</h1></div></div><div class="wrap family-content"><a class="family-back" href="#home">← Все четыре ветви</a><p class="family-lead">Феодот Емельянович и Феодора Прохоровна венчались в Колковичах в 1869 году. Он из Харькова, она из Приселья.</p><ul class="family-records"><li><a href="https://yandex.ru/archive/catalog/2115b3ec-f569-491f-9e6b-f3896ad7b109/483">Венчание Феодота и Феодоры · 1869</a></li><li><a href="https://yandex.ru/archive/catalog/b83593c9-b98e-460c-bba3-1364dd7944c1/603">Метрика Илиодора · 1878</a></li><li><a href="https://yandex.ru/archive/catalog/f13625de-0905-4f8e-9199-8943e18a49bf/674">Метрика Иосифа · 1882</a></li><li><a href="https://yandex.ru/archive/catalog/87cdc17e-69ec-42cf-a970-e0ee69893c41/661">Метрика Григория · 1885</a></li><li><a href="https://yandex.ru/archive/catalog/794cc883-746e-47cf-a6df-0c80f880516f/631">Метрика Евфимия · 1887</a></li></ul></div></div>
+<div data-family-screen="lepikhov"><div class="family-banner"><div class="wrap"><div class="kicker">Материнская линия · Старое Клёнское</div><h1>Лепиховы</h1></div></div><div class="wrap family-content"><a class="family-back" href="#home">← Все четыре ветви</a><p class="family-lead">Здесь собраны поколения Лепиховых и связанные с ними ветви Ожерельевых, Михалёвых и Ачкасовых.</p><ul class="family-records"><li><a href="#tree">Открыть интерактивное древо Старого Клёнского →</a></li><li><a href="#docs">Смотреть документы Старого Клёнского →</a></li><li><a href="#research">Читать исследования и рабочие гипотезы →</a></li></ul></div></div>
+<div data-family-screen="okunkov"><div class="family-banner"><div class="wrap"><div class="kicker">Материнская линия · Шилово</div><h1>Окуньковы</h1></div></div><div class="wrap family-content"><a class="family-back" href="#home">← Все четыре ветви</a><p class="family-lead">Связь Софьи Васильевны с Окуньковыми из Шилова пока остаётся рабочей гипотезой.</p><ul class="family-records"><li><a href="https://yandex.ru/archive/catalog/4c5b5b3f-d610-4343-8c21-88565dc499d9/293">Метрика Клавдии Васильевны Окуньковой · 1907</a></li><li>В метрике названы родители Клавдии: Василий Антонович и Наталья Алексеевна. Запись о рождении Софьи пока не найдена.</li></ul></div></div>
+</section>
 <div id="hero"><div class="wrap"><div class="kicker">Старое Клёнское &nbsp; / &nbsp; XVII–XX века</div>
 <h1>Семейное древо</h1><p>Лепиховы <i>✦</i> Ожерельевы <i>✦</i> Ачкасовы</p>
 <button class="credit" data-doc="4">Венчание Петра и Ирины · 1912 ↗</button></div></div>
-<main class="wrap">
+<main id="archive-main" class="wrap">
 <section id="explorer">
 <div class="tools"><div id="tabs"></div>
 <label><svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="query" type="search" aria-label="Поиск по всему архиву людей" placeholder="Найти человека"></label></div>
