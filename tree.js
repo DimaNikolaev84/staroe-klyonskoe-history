@@ -292,8 +292,8 @@ const treeView=(()=>{
   if(mode==='family'&&['omelyan-oz','ofonka-oz','mikifor-oz','stenka-oz'].includes(id)){
    message='Клённая Поляна · 1650–1652 годы. Возможная связь с Нефёдом отмечена пунктиром.';
   }
-  if(mode==='family'&&['nefed',mikitaKey].includes(id)){
-    message="Клёнское · Микита Степанов — возможный отец Нефёда. Пунктир означает гипотезу, отчество Нефёда не установлено.";
+  if(mode==='family'&&['nefed',mikitaKey,'stepan-nikitin-oz'].includes(id)){
+    message="Клёнское · Степан записан с отчеством Никитин. Его связь с Микитой Степановым и возможное братство с Нефёдом пока не доказаны. Пунктир означает гипотезу.";
    }
    if(mode==='family'&&household23.has(id)){
    message='Ожерельевы · двор № 23 в 1834 году. Связь с семьёй Ирины не установлена.';
