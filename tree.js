@@ -1,7 +1,7 @@
 'use strict';
 const treeView=(()=>{
  const W=248,H=100,step=270,row=168;
- let mode='family',origin,overview;
+ let mode='family',origin,overview,offsetX=0,offsetY=0;
  const folded=new Set();
  const uncertain=t=>t==='work'||t==='hyp';
  const vertical=t=>!t||t==='family'||uncertain(t);
@@ -317,7 +317,7 @@ const treeView=(()=>{
   return {svg:svg+card(people.get(id).n,pos.get(id),false),pos,width:left+right,height:top+70};
  }
  let previous;
- function draw(fit=false){
+ function draw(fit=false,anchor=null){
   if(previous!==id&&mode!=='family')zoom=null;
   previous=id;
   const [,title,,,members,links]=GROUPS[branch];
@@ -368,6 +368,7 @@ const treeView=(()=>{
   }
   if(zoom===null)zoom=Math.min(1,Math.max(.78,(cw-16)/Math.min(w,820)));
   const px=Math.max(0,(cw-w*zoom)/2),py=Math.max(0,(ch-h*zoom)/2);
+  offsetX=px;offsetY=py;
   canvas.innerHTML='<svg width="'+(w*zoom+2*px)+'" height="'+(h*zoom+2*py)+'" aria-label="'+esc(title)+'"><g transform="translate('+px+' '+py+') scale('+zoom+')">'+svg+'</g></svg>';
   $('reset').textContent=Math.round(zoom*100)+'%';
   const n=pos.get(id);
@@ -382,7 +383,8 @@ const treeView=(()=>{
   const left=Math.min(...xs),right=Math.max(...xs);
   const focus=zoom*(right-left+W)<=cw-4?(left+right)/2:
    couple&&zoom*span(pair)<=cw?(pos.get(pair[0]).x+pos.get(pair[1]).x)/2:n.x;
-  canvas.scrollTo(px+(focus+W/2)*zoom-cw/2,py+(n.y+H/2)*zoom-ch/2);
+  if(anchor)canvas.scrollTo(px+anchor.x*zoom-anchor.mx,py+anchor.y*zoom-anchor.my);
+  else canvas.scrollTo(px+(focus+W/2)*zoom-cw/2,py+(n.y+H/2)*zoom-ch/2);
   const mini=$('mini');
   mini.hidden=mode==='fan'||zoom<=scale||cw<620;
   overview=null;
@@ -404,6 +406,18 @@ const treeView=(()=>{
    };
   }
  }
+ canvas.addEventListener('wheel',e=>{
+  if(!e.metaKey||!e.cancelable||!e.deltaY||!zoom||!canvas.firstElementChild)return;
+  e.preventDefault();
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
+  const next=Math.max(Math.min(.15,zoom),Math.min(2,zoom*Math.exp(-Math.max(-120,Math.min(120,delta))*.0025)));
+  if(next===zoom)return;
+  const bounds=canvas.getBoundingClientRect();
+  const mx=e.clientX-bounds.left-canvas.clientLeft,my=e.clientY-bounds.top-canvas.clientTop;
+  const x=(canvas.scrollLeft+mx-offsetX)/zoom,y=(canvas.scrollTop+my-offsetY)/zoom;
+  zoom=next;
+  draw(false,{x,y,mx,my});
+ },{passive:false});
  canvas.addEventListener('scroll',()=>overview?.());
  return {draw,reset,showDetails:()=>mode==='family'};
 })();
