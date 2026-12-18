@@ -183,6 +183,21 @@ const treeView=(()=>{
    for(const p of pos.values())p.x+=delta;
    width=Math.max(width+delta,...[...pos.values()].map(p=>p.x+W+24));
   }
+  // Keep the two 1650–1652 household heads on the same row without adding a family link.
+  const lepikhov=pos.get('sty'), omelyan=pos.get('omelyan-oz');
+  if(mode==='family'&&lepikhov&&omelyan&&lepikhov.y!==omelyan.y){
+   const cousin=pos.get('pavlik');
+   const heads=cousin?.y===lepikhov.y?[lepikhov,cousin]:[lepikhov];
+   const occupied=[...pos.values()].filter(p=>p.y===omelyan.y).sort((a,b)=>a.x-b.x);
+   const gap=W+18;
+   let x=Math.max(24,lepikhov.x);
+   for(const p of occupied){
+    if(x+(heads.length-1)*gap+W+18<=p.x)break;
+    if(x<p.x+gap)x=p.x+gap;
+   }
+   for(const [i,p] of heads.entries()){p.x=x+i*gap;p.y=omelyan.y;}
+   width=Math.max(width,x+(heads.length-1)*gap+W+24);
+  }
   const header=pos.has('alandoz')&&pos.has('abr')?40:0;
   for(const p of pos.values())p.y+=20+header;
   height+=header;
