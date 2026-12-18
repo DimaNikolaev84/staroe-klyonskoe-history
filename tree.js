@@ -77,6 +77,7 @@ const treeView=(()=>{
  }
  function layout(keys,lines){
   const order='nik marfa petr ir pp gp eli sta and zot mat ivani kor stabr ivanabr anna-prokopievna-oz alexey-mikhalev sty pavlik yuda ery fed alex aly vikula isai'.split(' ');
+  order.push('nefed','stepan-nikitin-oz','mikita-stepanov-oz','efim-stepanov-oz','ivan-stepanov-oz');
   const priority=k=>order.includes(k)?order.indexOf(k):order.length;
   const childrenByParent=new Map();
   for(const [a,b,t] of lines)if(vertical(t)){
@@ -164,6 +165,23 @@ const treeView=(()=>{
     pos.get(k).y+=offset;
    }
    width+=right-left+48;height=Math.max(height,offset+(hi-lo)*row+H+40);
+  }
+  // Lay out the proposed branch consistently in both family views.
+  const nikita=pos.get('mikita-stepanov-oz'), elder=pos.get('stenka-oz');
+  const sons=['nefed','stepan-nikitin-oz'].map(k=>pos.get(k)).filter(Boolean);
+  if(mode==='family'&&nikita&&sons.length){
+   function align(point,x){
+    const level=[...pos.values()].filter(p=>p.y===point.y).sort((a,b)=>a.x-b.x);
+    const i=level.indexOf(point),gap=W+18;
+    point.x=x;
+    for(let j=i-1;j>=0;j--)level[j].x=Math.min(level[j].x,level[j+1].x-gap);
+    for(let j=i+1;j<level.length;j++)level[j].x=Math.max(level[j].x,level[j-1].x+gap);
+   }
+   align(nikita,Math.min(...sons.map(p=>p.x))-52);
+   if(elder)align(elder,nikita.x);
+   const delta=Math.max(0,24-Math.min(...[...pos.values()].map(p=>p.x)));
+   for(const p of pos.values())p.x+=delta;
+   width=Math.max(width+delta,...[...pos.values()].map(p=>p.x+W+24));
   }
   const header=pos.has('alandoz')&&pos.has('abr')?40:0;
   for(const p of pos.values())p.y+=20+header;
