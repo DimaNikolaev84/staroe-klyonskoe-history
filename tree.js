@@ -253,6 +253,13 @@ const treeView=(()=>{
   const ancestors=lineage(lines,true);
   const descendants=lineage(lines,false);
   const directCards=new Set([...ancestors,...descendants]);
+  // Visually include each spouse but do not traverse their branch.
+  const cardsOnLine=new Set(directCards);
+  for(const [a,b,t] of lines){
+   if(t!=='marry')continue;
+   if(directCards.has(a))cardsOnLine.add(b);
+   if(directCards.has(b))cardsOnLine.add(a);
+  }
   const directEdge=(parent,child)=>
    (ancestors.has(parent)&&ancestors.has(child))||
    (descendants.has(parent)&&descendants.has(child));
@@ -305,7 +312,7 @@ const treeView=(()=>{
    svg+='<circle cx="'+x+'" cy="'+y+'" r="3.6" fill="#b88a47"/>';
    for(const c of children)svg+=curve(x,fork,c.child,c.type,c.lit);
   }
-  model.svg=svg+nodes.map(n=>card(n,pos.get(n[0]),directCards.has(n[0]))).join('');
+  model.svg=svg+nodes.map(n=>card(n,pos.get(n[0]),cardsOnLine.has(n[0]))).join('');
   return model;
  }
  // Divide the available arc among recorded ancestors only.
