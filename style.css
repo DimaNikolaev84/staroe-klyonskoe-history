@@ -48,9 +48,9 @@ input{min-width:0;width:100%;border:0;background:none;font-size:15px}
 .person .family{font:bold 12px Arial;letter-spacing:1px}
 .person .meta{font:13px Arial;fill:var(--muted)}
 .person.direct-line rect{fill:#edf4e9;stroke:#8da994;stroke-width:2}
-.person.active rect{fill:#e2eedb;stroke:#638a6c;stroke-width:3}
-.person.active text{fill:#153a2c}
-.person.active .family{fill:#153a2c}
+.person.active rect{fill:#204e42;stroke:#204e42;stroke-width:3}
+.person.active text{fill:white}
+.person.active .family{fill:#f4d29f}
 .person:hover rect,.person:focus-visible rect{stroke:#b78147;stroke-width:3}
 .edge{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:#91a99a;stroke-width:1.7}
 .edge.highlight{stroke:#739880;stroke-width:2.6}
@@ -177,7 +177,7 @@ footer{flex-wrap:wrap}
 @media(max-width:760px){#board{height:clamp(475px,70dvh,670px)}.expanded #board{height:100dvh}}
 .person .given{font-size:18px}
 .person .meta{font-size:12px}
-.person.active .meta{fill:#254c38}
+.person.active .meta{fill:#f4d29f}
 .fold{cursor:pointer;outline:none}
 .fold circle{fill:#fffef9;stroke:#9bb2a4;stroke-width:1.4}
 .fold path{stroke:#254e40;stroke-width:2;pointer-events:none}
@@ -186,7 +186,7 @@ footer{flex-wrap:wrap}
 
 #ozLinks{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .person .meta{font:500 14px Arial,sans-serif;fill:#53695f;font-variant-numeric:tabular-nums}
-.person.active .meta{fill:#254c38}
+.person.active .meta{fill:#f4d29f}
 .life{font:18px/1.35 Georgia,serif;color:#855729;margin:0 0 7px;font-variant-numeric:lining-nums}
 
 #tabs{flex-wrap:wrap;row-gap:5px}

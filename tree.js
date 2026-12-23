@@ -260,6 +260,8 @@ const treeView=(()=>{
    if(directCards.has(a))cardsOnLine.add(b);
    if(directCards.has(b))cardsOnLine.add(a);
   }
+  // Vassa is shown as Emelyan's spouse, not as a member of this direct line.
+  if(id!=='ged-513')cardsOnLine.delete('ged-513');
   const directEdge=(parent,child)=>
    (ancestors.has(parent)&&ancestors.has(child))||
    (descendants.has(parent)&&descendants.has(child));
