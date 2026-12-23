@@ -329,7 +329,7 @@ const portraits={
 };
 const treePortraitKeys=new Set(['pp','petr','ir','sty','yuda','alex','phil','art','er','ivaner','ivani','nik']);
 function portraitThumb(key){
- return treePortraitKeys.has(key)?'portraits-web/'+key+'-thumb.webp':'';
+ return treePortraitKeys.has(key)?'portraits-web/'+key+'-thumb.webp':Object.hasOwn(reconstructedPortraits,key)?'portraits-reconstructed/'+key+'-thumb.webp':'';
 }
 function portrait(key,attributes='class="portrait"'){
  const src=portraitThumb(key);
@@ -362,6 +362,28 @@ function archivePortraitMarkup(key,label){
 }
 
 const reconstructedPortraits=Object.freeze({
+ "sisoy-kis":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1811 года · графит и сепия"},
+ "gavrila-kis":{width:416,height:520,caption:"Художественная реконструкция · Образ середины 1830-х · уголь"},
+ "emelyan-kis":{width:416,height:520,caption:"Художественная реконструкция · Образ середины 1840-х · графит"},
+ "feodot-kov":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1917 года · по сведениям о крестьянском хозяйстве"},
+ "feodora-pris":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1882 года · альбуминовая карточка"},
+ "iosif-kov":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1928 года · желатиносеребряный портрет"},
+ "marfa":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1893 года · кабинетная фотокарточка"},
+ "ged-83":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1850 года · графит"},
+ "ged-511":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1843 года · графит"},
+ "ged-512":{width:416,height:520,caption:"Художественная реконструкция · Условный образ первой половины XIX века"},
+ "ged-213":{width:416,height:520,caption:"Художественная реконструкция · Условный образ первой трети XIX века"},
+ "ged-215":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1800 года · графит и сепия"},
+ "ged-502":{width:416,height:520,caption:"Художественная реконструкция · Условный образ XVIII века · родство предположительное"},
+ "ged-530":{width:416,height:520,caption:"Художественная реконструкция · Условный образ начала XIX века"},
+ "ged-532":{width:416,height:520,caption:"Художественная реконструкция · Условный образ 1830-х годов"},
+ "ged-701":{width:416,height:520,caption:"Художественная реконструкция · Условный образ рубежа XVIII–XIX веков"},
+ "yakov-nik":{width:416,height:520,caption:"Художественная реконструкция · Условный образ около 1919 года"},
+ "ged-77":{width:416,height:520,caption:"Художественная реконструкция · Условный образ около 1919 года"},
+ "vasily-oku":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1907 года · родство с Софьей не подтверждено"},
+ "nat-oku":{width:416,height:520,caption:"Художественная реконструкция · Образ около 1907 года · родство с Софьей не подтверждено"},
+ "anton-oku":{width:416,height:520,caption:"Художественная реконструкция · Условный образ конца XIX века"},
+ "alexey-gub":{width:416,height:520,caption:"Художественная реконструкция · Условный образ рубежа XIX–XX веков"},
  sty:{width:416,height:516,caption:'Художественная реконструкция · 1660-е годы'},
  yuda:{width:416,height:520,caption:'Художественная реконструкция · 1675 год. Мерин и пищаль упомянуты в записи о службе.'},
  alex:{width:416,height:520,caption:'Художественная реконструкция · около 1719 года'},
