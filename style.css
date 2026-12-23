@@ -139,7 +139,7 @@ footer{flex-wrap:wrap}
 .quotation blockquote{margin:0;font:18px/1.45 Georgia,serif}
 .quotation figcaption{margin-top:10px;font-size:13px;color:var(--muted)}
 .quotation button{margin-top:8px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.portrait{display:block;width:40px;height:56px;flex-shrink:0;background:#eeeae0}
+.portrait{display:block;width:40px;height:56px;flex-shrink:0;background:#eeeae0;object-fit:cover;border-radius:50%}
 .memorial{display:grid;justify-items:center;gap:7px;margin:17px auto 10px;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:zoom-in}
 .memorial .portrait{width:125px;height:175px;box-shadow:0 0 0 3px var(--card),0 0 0 4px #bcab8c}
 .edge.family,.sector .family-link{stroke:#537180;stroke-dasharray:2 5;stroke-width:2.2}

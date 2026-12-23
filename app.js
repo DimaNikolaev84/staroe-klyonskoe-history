@@ -192,12 +192,13 @@ const portraits={
  petr:{file:'СК00442_3.jpg',box:'1380 1270 615 861',label:'Пётр Никитович Лепихов'},
  ir:{file:'СК00442_6.jpg',box:'1105 532 1180 1652',label:'Ирина Зотовна Ожерельева'}
 };
+const treePortraitKeys=new Set(['pp','petr','ir','sty','yuda','alex']);
+function portraitThumb(key){
+ return treePortraitKeys.has(key)?'portraits-web/'+key+'-thumb.webp':'';
+}
 function portrait(key,attributes='class="portrait"'){
- const photo=portraits[key];
- if(!photo)return '';
- const [x,y,w,h]=photo.box.split(' ').map(Number);
- const crop='ellipse('+w/2+'px '+h/2+'px at '+(x+w/2)+'px '+(y+h/2)+'px)';
- return '<svg '+attributes+' viewBox="'+photo.box+'" role="img" aria-label="'+photo.label+'" style="overflow:hidden;border-radius:50%"><image style="clip-path:'+crop+'"  href="'+(photo.folder||'portraits')+'/'+photo.file+'" width="'+(photo.width||3120)+'" height="'+(photo.height||4208)+'"/></svg>';
+ const src=portraitThumb(key);
+ return src?'<img '+attributes+' src="'+src+'" width="128" height="180" alt="" loading="lazy" decoding="async">':'';
 }
 function showPortrait(key){
  const item=portraits[key];
@@ -206,18 +207,23 @@ function showPortrait(key){
  $('photo').classList.remove('big');
  $('enlarge').textContent='Увеличить';
  const img=$('photo').firstElementChild;
- img.src=(item.folder||'portraits')+'/'+item.file;
+ img.src='portraits-web/'+key+'-source.webp';
  img.alt=(item.source||'Памятник')+' · '+item.label;
  $('viewer').showModal();
 }
 
 const archivePortraitSource=Object.freeze({ir:'Фото с памятника',petr:'Фото с памятника',pp:'Алфавитная карта'});
+const archivePortraitSizes=Object.freeze({"pp-original":[230,322],"pp-nb3":[490,613],"petr-original":[321,449],"petr-nb3":[333,416],"ir-original":[472,661],"ir-nb3":[490,613]});
 function archivePortraitMarkup(key,label){
- const source=archivePortraitSource[key]; if(!source || !Object.hasOwn(archivePortraitSource,key))return '';
- const original='portraits-restored/'+key+'-original.jpg', restored='portraits-restored/'+key+'-nb3.jpg', preferOriginal=key==='petr';
- const first=preferOriginal?original:restored, second=preferOriginal?restored:original;
- const alt=String(label).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- return '<figure class="archive-portrait"><img src="'+first+'" alt="'+alt+'"><figcaption>'+source+' · '+(preferOriginal?'Оригинал':'Ретушь Nano Banana 3')+'</figcaption><details><summary>'+(preferOriginal?'Сравнить с ретушью':'Показать оригинал')+'</summary><img src="'+second+'" alt="'+alt+' — '+(preferOriginal?'ретушь':'оригинал')+'" loading="lazy"><p>'+(preferOriginal?'Ретушь Nano Banana 3. Модель изменила деталь на фуражке.':'Необработанный фрагмент архивного снимка.')+'</p></details></figure>';
+ if(!Object.hasOwn(archivePortraitSource,key))return '';
+ const source=archivePortraitSource[key], preferOriginal=key==='petr';
+ const first=preferOriginal?'original':'nb3', second=preferOriginal?'nb3':'original';
+ const alt=esc(label);
+ function img(version,description){
+  const suffix=key+'-'+version, [width,height]=archivePortraitSizes[suffix];
+  return '<img src="portraits-web/'+suffix+'.webp" width="'+width+'" height="'+height+'" alt="'+description+'" loading="lazy" decoding="async">';
+ }
+ return '<figure class="archive-portrait">'+img(first,alt)+'<figcaption>'+source+' · '+(preferOriginal?'Оригинал':'Ретушь Nano Banana 3')+'</figcaption><details><summary>'+(preferOriginal?'Сравнить с ретушью':'Показать оригинал')+'</summary>'+img(second,alt+' — '+(preferOriginal?'ретушь':'оригинал'))+'<p>'+(preferOriginal?'Ретушь Nano Banana 3. Модель изменила деталь на фуражке.':'Необработанный фрагмент архивного снимка.')+'</p></details></figure>';
 }
 
 const reconstructedPortraits=Object.freeze({
