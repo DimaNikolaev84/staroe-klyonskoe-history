@@ -220,6 +220,17 @@ function archivePortraitMarkup(key,label){
  return '<figure class="archive-portrait"><img src="'+first+'" alt="'+alt+'"><figcaption>'+source+' · '+(preferOriginal?'Оригинал':'Ретушь Nano Banana 3')+'</figcaption><details><summary>'+(preferOriginal?'Сравнить с ретушью':'Показать оригинал')+'</summary><img src="'+second+'" alt="'+alt+' — '+(preferOriginal?'ретушь':'оригинал')+'" loading="lazy"><p>'+(preferOriginal?'Ретушь Nano Banana 3. Модель изменила деталь на фуражке.':'Необработанный фрагмент архивного снимка.')+'</p></details></figure>';
 }
 
+const reconstructedPortraits=Object.freeze({
+ sty:{width:416,height:516,caption:'Художественная реконструкция · 1660-е годы'},
+ yuda:{width:416,height:520,caption:'Художественная реконструкция · 1675 год. Мерин и пищаль упомянуты в записи о службе.'},
+ alex:{width:416,height:520,caption:'Художественная реконструкция · около 1719 года'}
+});
+function reconstructedPortraitMarkup(key,label){
+ if(!Object.hasOwn(reconstructedPortraits,key))return '';
+ const {width,height,caption}=reconstructedPortraits[key];
+ return '<figure class="archive-portrait"><img src="portraits-reconstructed/'+key+'.webp" width="'+width+'" height="'+height+'" loading="lazy" decoding="async" alt="Художественная реконструкция: '+esc(label)+'"><figcaption>'+esc(caption)+'</figcaption></figure>';
+}
+
 function detail(){
  const {n,branches,records}=people.get(id);
  const profile=profiles[id];
@@ -236,6 +247,7 @@ function detail(){
  $('detail').innerHTML='<div class="row"><small>Семейная карточка</small><button id="copy">Ссылка ↗</button></div>'+
  (portraits[id]?'<button class="memorial" title="Открыть исходный снимок" data-portrait="'+id+'">'+portrait(id)+'<span>'+(portraits[id].source||'Фото с памятника')+' ↗</span></button>':'')+
  archivePortraitMarkup(id,portraits[id]?.label||name(id))+
+ reconstructedPortraitMarkup(id,name(id))+
  '<h2>'+n[3]+'<br>'+n[4]+'</h2><div class="life">'+years(id)+'</div>'+(subtitle?'<div class="muted">'+subtitle+'</div>':'')+'<p>'+n[6]+'</p>'+
  (profile?block(profile[0],serviceQuote(id)+'<p>'+esc(profile[1])+'</p><p class="muted">'+esc(profile[2])+'</p>'):'')+
  (route==='people'?'<a class="chip primary" href="#person/'+id+'">На схему →</a>':'')+
