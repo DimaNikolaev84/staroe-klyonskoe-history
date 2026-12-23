@@ -266,10 +266,12 @@ for(const child of pedigreeKeys){
  }
 }
 const directSpouses=new Set();
+// These documented marriages are visible in broader views, not in the primary pedigree.
+const omittedDirectSpouses=new Set(['ged-513','epis']);
 for(const [a,b,t] of common[5]){
  if(t!=='marry'||pedigreeKeys.has(a)===pedigreeKeys.has(b))continue;
  const spouse=pedigreeKeys.has(a)?b:a;
- if(commonPeople.has(spouse))directSpouses.add(spouse);
+ if(commonPeople.has(spouse)&&!omittedDirectSpouses.has(spouse))directSpouses.add(spouse);
 }
 const directKeys=new Set([...pedigreeKeys,...directSpouses]);
 const direct=addGroup('direct','Прямые предки',
