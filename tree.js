@@ -237,20 +237,25 @@ const treeView=(()=>{
  function attrs(k,cls){
   return 'class="'+cls+(k===id?' active':'')+'" role="button" aria-pressed="'+(k===id)+'" aria-label="'+esc(name(k)+' · '+chartYears(k))+'" tabindex="0" data-id="'+k+'"';
  }
- function card(n,p,ancestor){
+ function card(n,p,onDirectLine){
   const [k,,,first,last]=n;
   const photo=portraitThumb(k),space=photo?156:228;
   function label(value,y,cls,size){
    const fit=value.length*size>space?' textLength="'+space+'" lengthAdjust="spacingAndGlyphs"':'';
    return '<text text-anchor="middle" x="'+(photo?155:124)+'" y="'+y+'" class="'+cls+'"'+fit+'>'+esc(value)+'</text>';
   }
-  return '<g transform="translate('+p.x+' '+p.y+')" '+attrs(k,'person'+(ancestor?' ancestor':''))+'><rect width="'+W+'" height="'+H+'" rx="13"/>'+
+  return '<g transform="translate('+p.x+' '+p.y+')" '+attrs(k,'person'+(onDirectLine?' direct-line':''))+'><rect width="'+W+'" height="'+H+'" rx="13"/>'+
    (photo?'<image x="10" y="12" width="54" height="76" preserveAspectRatio="xMidYMid slice" style="clip-path:ellipse(50% 50% at 50% 50%)" href="'+photo+'"/>':'')+
    label(last.toUpperCase(),26,'family',10)+label(first,54,'given',10)+label(chartYears(k),81,'meta',7.6)+'</g>'+ '<g transform="translate('+p.x+' '+p.y+')">'+foldControl(k)+'</g>';
  }
  function diagram(nodes,lines){
   const model=layout(nodes.map(n=>n[0]),lines),{pos}=model;
   const ancestors=lineage(lines,true);
+  const descendants=lineage(lines,false);
+  const directCards=new Set([...ancestors,...descendants]);
+  const directEdge=(parent,child)=>
+   (ancestors.has(parent)&&ancestors.has(child))||
+   (descendants.has(parent)&&descendants.has(child));
   let svg='';
   if(pos.has('alandoz')&&pos.has('abr')){
    const p=pos.get('alandoz');
@@ -283,13 +288,13 @@ const treeView=(()=>{
   }
   for(const [child,links] of parents){
    const union=links.length===2&&unions.get(pair(links[0][0],links[1][0]));
-   const lit=mode==='path'||ancestors.has(child);
+   const lit=mode==='path'||links.some(([parent])=>directEdge(parent,child));
    if(union&&links[0][1]===links[1][1]){
     union.children.push({child,type:links[0][1],lit});
    }else{
     for(const [parent,type] of links){
      const p=pos.get(parent);
-     svg+=curve(p.x+W/2,p.y+H,child,type,lit);
+     svg+=curve(p.x+W/2,p.y+H,child,type,mode==='path'||directEdge(parent,child));
     }
    }
   }
@@ -300,7 +305,7 @@ const treeView=(()=>{
    svg+='<circle cx="'+x+'" cy="'+y+'" r="3.6" fill="#b88a47"/>';
    for(const c of children)svg+=curve(x,fork,c.child,c.type,c.lit);
   }
-  model.svg=svg+nodes.map(n=>card(n,pos.get(n[0]),ancestors.has(n[0]))).join('');
+  model.svg=svg+nodes.map(n=>card(n,pos.get(n[0]),directCards.has(n[0]))).join('');
   return model;
  }
  // Divide the available arc among recorded ancestors only.
