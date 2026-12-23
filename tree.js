@@ -250,8 +250,10 @@ const treeView=(()=>{
  }
  function diagram(nodes,lines){
   const model=layout(nodes.map(n=>n[0]),lines),{pos}=model;
-  const ancestors=lineage(lines,true);
-  const descendants=lineage(lines,false);
+  // Dotted hypotheses stay visible but never extend the automatic direct highlight.
+  const recordedLines=lines.filter(([, ,t])=>!uncertain(t));
+  const ancestors=lineage(recordedLines,true);
+  const descendants=lineage(recordedLines,false);
   const directCards=new Set([...ancestors,...descendants]);
   // Visually include each spouse but do not traverse their branch.
   const cardsOnLine=new Set(directCards);
