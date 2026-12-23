@@ -248,17 +248,31 @@ const mikhGroup=populate(GROUPS.find(g=>g[0]==='mikh'),s=>s.startsWith('миха
 populate(oz,s=>s.startsWith('ожерельев'));
 populate(okunkov,s=>s.startsWith('окуньков')||s.startsWith('окунев')||s.startsWith('губкин'),['sofia-oku'],3);
 populate(nikolaev,s=>s.startsWith('николаев'),[],2);
-kovalev[1]='Ковалёвы–Киселёвы';
+kovalev[1]='Ковалёвы-Киселёвы';
 populate(kovalev,s=>s.startsWith('ковалев')||s.startsWith('киселев'),kiselyov[4].map(n=>n[0]).concat(['ged-502','ged-501','ged-512','ged-523','ged-526','ged-83']),5);
 const umrikhin=populate(addGroup('umrikhin','Умрихины',[],[]),s=>s.startsWith('умрихин'));
 const tsvetkov=populate(addGroup('tsvetkov','Цветковы',[],[]),s=>s.startsWith('цветков'),['sofia-oku'],1);
 const pr=populate(addGroup('priselie','Приселье',[],[]),()=>false,['ged-83','feodora-pris','ged-703','ged-533'],5);
 const popov=populate(addGroup('popov','Поповы',[],[]),s=>s.startsWith('попов'));
-const treeTabs=[common,nikolaev,kovalev,lepikhov,oz,mikhGroup,achkasov,okunkov,pr,umrikhin,tsvetkov,popov].map(g=>GROUPS.indexOf(g));
-const allBranch=GROUPS.indexOf(common);
-const tabFocus={all:full.focus,nikolaev:'vasily-nik',kovalev:'sisoy-kis',lepikhov:'petr',oz:'nefed',mikh:'mat',achkasov:'eg',okunkov:'klav-oku',priselie:'ged-83',tsvetkov:'sofia-oku'};
+const gubkin=populate(addGroup('gubkin','Губкины',[],[]),s=>s.startsWith('губкин'));
+const parentLink=t=>!t||t==='family'||t==='hyp'||t==='work';
+const isOzh=n=>norm(n?.[4]||'').startsWith('ожерельев');
+const pedigreeKeys=new Set([full.focus,'irina-nik']);
+for(const child of pedigreeKeys){
+ for(const [parent,k,t] of common[5]){
+  if(k===child&&parentLink(t)&&!isOzh(commonPeople.get(parent)))pedigreeKeys.add(parent);
+ }
+}
+const direct=addGroup('direct','Прямые предки',
+ common[4].filter(n=>pedigreeKeys.has(n[0])),
+ common[5].filter(([a,b,t])=>pedigreeKeys.has(a)&&pedigreeKeys.has(b)&&(parentLink(t)||t==='marry')));
+const mainTabs=[direct,nikolaev,kovalev,lepikhov,okunkov];
+const otherTabs=[achkasov,gubkin,mikhGroup,oz,popov,pr,umrikhin,tsvetkov];
+const treeTabs=[...mainTabs,...otherTabs,common].map(g=>GROUPS.indexOf(g));
+const allBranch=GROUPS.indexOf(common),directBranch=GROUPS.indexOf(direct);
+const tabFocus={all:full.focus,direct:full.focus,nikolaev:'vasily-nik',kovalev:'sisoy-kis',lepikhov:'petr',oz:'nefed',mikh:'mat',achkasov:'eg',okunkov:'klav-oku',priselie:'ged-83',tsvetkov:'sofia-oku'};
 const initialKey=b=>GROUPS[b][4].find(n=>n[0]===tabFocus[GROUPS[b][0]])?.[0]||GROUPS[b][4][0][0];
-const visibleBranch=b=>treeTabs.includes(b)&&b!==allBranch;
+const visibleBranch=b=>treeTabs.includes(b)&&b!==allBranch&&b!==directBranch;
 const people=new Map(),edges=[];
 // Prefer the expanded record for the global graph, then append legacy-only edges.
 for(const e of common[5])edges.push(e);
@@ -294,7 +308,7 @@ const places=[
  ['Студеновка','Дворы № 359 и № 361 связывают семьи Лепиховых и Ожерельевых через браки дочерей.','ant mikh eflep evs',[]],
  ['Клённая Поляна','Так названо место в ранней записи 1650–1652 годов.','sty pavlik ery fed yuda',[]]
 ];
-let branch=allBranch,id=full.focus,zoom=null,route='tree',all=false;
+let branch=directBranch,id=full.focus,zoom=null,route='tree',all=false;
 const mobile=()=>matchMedia('(max-width:760px)').matches;
 const docButton=i=>'<button class="entry" data-doc="'+i+'"><img loading="lazy" alt="" src="scans/'+docs[i][5][0]+'"><span>'+docs[i][2]+'<span>'+docs[i][1]+' · '+docs[i][0]+' ↗</span></span></button>';
 // Display the original photograph through a viewport. Coordinates refer to the full JPEG.
@@ -404,8 +418,8 @@ function render(){
   route='tree';
  }
  if(route==='people')all=true;
- if(parts[0]==='tree'){
-  treeView.reset();branch=treeTabs.find(b=>GROUPS[b][0]===(parts[1]==='kiselyov'?'kovalev':parts[1]))??allBranch;id=initialKey(branch);zoom=null;
+ if(parts[0]==='tree'||!parts[0]){
+  treeView.reset();branch=treeTabs.find(b=>GROUPS[b][0]===(parts[1]==='kiselyov'?'kovalev':parts[1]))??directBranch;id=initialKey(branch);zoom=null;
  }
  if(route==='tree'&&parts[0]!=='person'&&!people.get(id).branches.includes(branch))branch=people.get(id).branches[0];
  if(!['people','timeline','places','docs','research'].includes(route))route='tree';
@@ -436,14 +450,20 @@ function tabs(){
  $('ozLinks').hidden=route!=='tree'||GROUPS[branch][0]!=='oz';
  const activeTreeTab=treeTabs.includes(branch)?branch:({0:allBranch,1:GROUPS.indexOf(lepikhov),3:GROUPS.indexOf(achkasov),[GROUPS.indexOf(kiselyov)]:GROUPS.indexOf(kovalev)}[branch]??allBranch);
  if(route==='tree'){
-  $('tabs').innerHTML=treeTabs.map(b=>'<a href="#tree'+(b===allBranch?'':'/'+GROUPS[b][0])+'"'+(activeTreeTab===b?' class="active" aria-current="page"':'')+'>'+GROUPS[b][1]+'</a>').join('');
+  const href=g=>g===direct?'#tree':'#tree/'+g[0];
+  const anchor=g=>'<a href="'+href(g)+'"'+(GROUPS[activeTreeTab]===g?' class="active" aria-current="page"':'')+'>'+g[1]+'</a>';
+  const inOthers=otherTabs.includes(GROUPS[activeTreeTab]);
+  $('tabs').innerHTML=mainTabs.map(anchor).join('')+
+   '<select id="other-family" aria-label="Другие фамилии"'+(inOthers?' class="active"':'')+'><option value=""'+(inOthers?'':' selected')+'>Другие фамилии</option>'+
+   otherTabs.map(g=>'<option value="'+href(g)+'"'+(GROUPS[activeTreeTab]===g?' selected':'')+'>'+g[1]+'</option>').join('')+'</select>'+anchor(common);
+  $('other-family').onchange=e=>{if(e.target.value)location.hash=e.target.value};
  }else{
   $('tabs').innerHTML='<button data-branch="-1" class="'+(all?'active':'')+'">Все</button>'+treeTabs.filter(visibleBranch).map(b=>'<button data-branch="'+b+'" class="'+(b===branch&&!all?'active':'')+'">'+GROUPS[b][1]+'</button>').join('');
  }
  $('tabs').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
  const c=$('tree-caption');
- c.hidden=route!=='tree'||![allBranch,GROUPS.indexOf(kovalev),GROUPS.indexOf(okunkov),GROUPS.indexOf(nikolaev)].includes(branch);
- c.textContent=branch===allBranch?'От предков до Дмитрия и Ирины. Пунктиром отмечены гипотезы; неподтверждённые отождествления не объединены.':branch===GROUPS.indexOf(kovalev)?'Две линии от Сисоя: через Гаврилу к Ковалёвым, через Ефима к Киселёвым. Когда появилась фамилия Ковалёв, пока не установлено.':branch===GROUPS.indexOf(okunkov)?'Софья Васильевна и семья из Шилова соединены пунктиром: родство не доказано.': 'Трубниково — направление поиска Якова, а не подтверждённое место его рождения.';
+ c.hidden=route!=='tree'||![directBranch,allBranch,GROUPS.indexOf(kovalev),GROUPS.indexOf(okunkov),GROUPS.indexOf(nikolaev)].includes(branch);
+ c.textContent=branch===directBranch?'Только прямые предки Дмитрия и Ирины: слева отцовская линия, справа материнская. Пунктиром отмечены гипотезы, в том числе связь с Окуньковыми.':branch===allBranch?'От предков до Дмитрия и Ирины. Пунктиром отмечены гипотезы; неподтверждённые отождествления не объединены.':branch===GROUPS.indexOf(kovalev)?'Две линии от Сисоя: через Гаврилу к Ковалёвым, через Ефима к Киселёвым. Когда появилась фамилия Ковалёв, пока не установлено.':branch===GROUPS.indexOf(okunkov)?'Софья Васильевна и семья из Шилова соединены пунктиром: родство не доказано.': 'Трубниково — направление поиска Якова, а не подтверждённое место его рождения.';
 
 }
 function select(k,b,showDetails=true){

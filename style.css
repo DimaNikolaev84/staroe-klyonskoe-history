@@ -199,3 +199,10 @@ footer{flex-wrap:wrap}
 
 
 .edge.hypkin{stroke:#ad593c;stroke-dasharray:6 5}
+
+#tabs select{min-height:42px;padding:7px 10px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink);font:inherit;max-width:100%;cursor:pointer}
+#tabs select.active{background:#173f34;color:#fffbee;font-weight:bold}
+#tabs select option{background:var(--card);color:var(--ink);font-weight:normal}
+#tabs select:focus-visible,#tabs a:focus-visible{outline:2px solid #426e5f;outline-offset:-2px}
+@media(max-width:620px){#tabs select{font-size:13px;min-height:38px}}
+.modes[hidden]{display:none}

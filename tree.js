@@ -7,7 +7,19 @@ const treeView=(()=>{
  const vertical=t=>!t||t==='family'||t==='hyp'||t==='work';
  // Spouse order is independent of the order in which relatives were entered.
  const mothers=new Set(['marfa','ir','mat','anna-prokopievna-oz','epis']);
- const parentOrder=(a,b)=>Number(mothers.has(a))-Number(mothers.has(b));
+ const directOrder=new Map();
+ function placeDirect(k){
+  if(directOrder.has(k))return;
+  const parents=direct[5].filter(([,b,t])=>b===k&&vertical(t)).map(([a])=>a);
+  // Where both parents are present, follow the order recorded on their union.
+  if(parents.length===2&&direct[5].some(([a,b,t])=>t==='marry'&&a===parents[1]&&b===parents[0]))parents.reverse();
+  if(k===full.focus||k==='irina-nik')parents.sort((a,b)=>Number(a==='lyubov-lep')-Number(b==='lyubov-lep'));
+  for(const a of parents)placeDirect(a);
+  directOrder.set(k,directOrder.size);
+ }
+ placeDirect(full.focus);placeDirect('irina-nik');
+ const directCompare=(a,b)=>directOrder.get(a)-directOrder.get(b);
+ const parentOrder=(a,b)=>branch===directBranch?directCompare(a,b):Number(mothers.has(a))-Number(mothers.has(b));
  const modes=document.querySelector('.modes');
  function reset(){mode='family';origin=null;folded.clear()}
  modes.onclick=e=>{
@@ -78,7 +90,7 @@ const treeView=(()=>{
  function layout(keys,lines){
   const order='nik marfa petr ir pp gp eli sta and zot mat ivani kor stabr ivanabr anna-prokopievna-oz alexey-mikhalev sty pavlik yuda ery fed alex aly vikula isai'.split(' ');
   order.push('nefed','stepan-nikitin-oz','mikita-stepanov-oz','efim-stepanov-oz','ivan-stepanov-oz');
-  const priority=k=>order.includes(k)?order.indexOf(k):order.length;
+  const priority=k=>branch===directBranch?(directOrder.get(k)??Infinity):order.includes(k)?order.indexOf(k):order.length;
   const childrenByParent=new Map();
   for(const [a,b,t] of lines)if(vertical(t)){
    if(!childrenByParent.has(a))childrenByParent.set(a,new Set());
@@ -172,7 +184,7 @@ const treeView=(()=>{
   // Lay out the proposed branch consistently in both family views.
   const nikita=pos.get('mikita-stepanov-oz'), elder=pos.get('stenka-oz');
   const sons=['nefed','stepan-nikitin-oz'].map(k=>pos.get(k)).filter(Boolean);
-  if(mode==='family'&&nikita&&sons.length){
+  if(mode==='family'&&branch!==directBranch&&nikita&&sons.length){
    function align(point,x){
     const level=[...pos.values()].filter(p=>p.y===point.y).sort((a,b)=>a.x-b.x);
     const i=level.indexOf(point),gap=W+18;
@@ -369,6 +381,7 @@ const treeView=(()=>{
     nodes=[...new Set(path.flatMap(([a,b])=>[a,b]))].map(k=>people.get(k).n);
    }
   }
+  modes.hidden=branch===directBranch;
   for(const b of modes.children)b.setAttribute('aria-pressed',b.dataset.mode===mode);
   $('hint').hidden=!message;$('hint').textContent=message;
   $('board').classList.toggle('fan',mode==='fan');
