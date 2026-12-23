@@ -263,9 +263,19 @@ for(const child of pedigreeKeys){
   if(k===child&&parentLink(t)&&!isOzh(commonPeople.get(parent)))pedigreeKeys.add(parent);
  }
 }
+const directSpouses=new Set();
+for(const [a,b,t] of common[5]){
+ if(t!=='marry'||pedigreeKeys.has(a)===pedigreeKeys.has(b))continue;
+ const spouse=pedigreeKeys.has(a)?b:a;
+ if(commonPeople.has(spouse))directSpouses.add(spouse);
+}
+const directKeys=new Set([...pedigreeKeys,...directSpouses]);
 const direct=addGroup('direct','Прямые предки',
- common[4].filter(n=>pedigreeKeys.has(n[0])),
- common[5].filter(([a,b,t])=>pedigreeKeys.has(a)&&pedigreeKeys.has(b)&&(parentLink(t)||t==='marry')));
+ common[4].filter(n=>directKeys.has(n[0])),
+ common[5].filter(([a,b,t])=>directKeys.has(a)&&directKeys.has(b)&&(
+  t==='marry'?(pedigreeKeys.has(a)||pedigreeKeys.has(b)):
+  pedigreeKeys.has(b)&&parentLink(t)&&(pedigreeKeys.has(a)||(!t||t==='family'))
+ )));
 const mainTabs=[direct,nikolaev,kovalev,lepikhov,okunkov];
 const otherTabs=[achkasov,gubkin,mikhGroup,oz,popov,pr,umrikhin,tsvetkov];
 const treeTabs=[...mainTabs,...otherTabs,common].map(g=>GROUPS.indexOf(g));
