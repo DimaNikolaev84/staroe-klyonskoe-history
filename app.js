@@ -259,6 +259,8 @@ const parentLink=t=>!t||t==='family'||t==='hyp'||t==='work';
 const isOzh=n=>norm(n?.[4]||'').startsWith('ожерельев');
 const pedigreeKeys=new Set([full.focus,'irina-nik']);
 for(const child of pedigreeKeys){
+ // Keep Feodora with her own family, but do not expand her ancestors in this view.
+ if(child==='feodora-pris')continue;
  for(const [parent,k,t] of common[5]){
   if(k===child&&parentLink(t)&&!isOzh(commonPeople.get(parent)))pedigreeKeys.add(parent);
  }
