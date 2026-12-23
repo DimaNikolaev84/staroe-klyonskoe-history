@@ -360,7 +360,7 @@ const treeView=(()=>{
   const cw=canvas.clientWidth,ch=canvas.clientHeight;
   const scale=Math.min((cw-6)/w,(ch-6)/h,1.35);
   if(fit||zoom===null&&mode==='fan')zoom=scale;
-  const couple=mode==='family'&&branch===0&&['ir','petr','pp','gp'].includes(id)&&pos.has('ir')&&pos.has('petr');
+  const couple=mode==='family'&&(branch===0||branch===allBranch)&&['ir','petr','pp','gp'].includes(id)&&pos.has('ir')&&pos.has('petr');
   const span=pair=>Math.abs(pos.get(pair[1]).x-pos.get(pair[0]).x)+W;
   const pair=['petr','ir'];
   if(zoom===null&&couple){

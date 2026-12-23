@@ -149,7 +149,62 @@ const nefedEntry=oz[4].find(n=>n[0]==='nefed');
 for(const n of new Set([nefedEntry,main[4].find(n=>n[0]==='nefed')])) if(n) n[6]+=" Возможный брат Степана Никитина Ожерельева; родство не доказано.";
 oz[4].find(n=>n[0]===mikitaKey)[6]+=" Возможный отец и Степана Никитина, но отождествление его отца с Микитой Степановым пока не доказано.";
 
-const visibleBranch=b=>GROUPS[b][0]!=='side';
+// Public branch summaries, drawn as people instead of separate prose-only pages.
+const archiveLink=(uuid,scan)=>'<a class="source-link" href="https://yandex.ru/archive/catalog/'+uuid+'/'+scan+'">Скан в Яндекс Архиве ↗</a>';
+const row=(key,first,last,label,bio,ref)=>[key,0,0,first,last,label,bio,ref];
+function addGroup(key,title,members,links){
+ const group=[key,title,0,0,members,links]; GROUPS.push(group); return group;
+}
+function combineGroups(key,title,groups,include=()=>true,withSpouses=false){
+ const peopleByKey=new Map(), linksByKey=new Map(), members=new Set();
+ for(const group of groups){
+  for(const n of group[4])if(!peopleByKey.has(n[0]))peopleByKey.set(n[0],n);
+  for(const edge of group[5]){
+   const [a,b,t]=edge, token=t==='marry'?[a,b].sort().join('/') :a+'/'+b;
+   if(!linksByKey.has(token))linksByKey.set(token,edge);
+  }
+ }
+ for(const [k,n] of peopleByKey)if(include(n))members.add(k);
+ if(withSpouses){
+  const before=new Set(members);
+  for(const [a,b,t] of linksByKey.values())if(t==='marry'&&peopleByKey.has(a)&&peopleByKey.has(b)&&(before.has(a)||before.has(b))){members.add(a);members.add(b)}
+ }
+ return addGroup(key,title,[...members].map(k=>peopleByKey.get(k)),[...linksByKey.values()].filter(([a,b])=>members.has(a)&&members.has(b)));
+}
+const historical=GROUPS.slice();
+const nikolaev=addGroup('nikolaev','Николаевы',[
+ row('yakov-nik','Яков','Николаев','Отец Василия','Связь с Трубниковом пока не подтверждена.','Семейные сведения.'),
+ row('vasily-nik','Василий Яковлевич','Николаев','1919–1983','Танкист, кавалер ордена Красной Звезды.','Семейный архив.')
+],[['yakov-nik','vasily-nik','family']]);
+const kiselyov=addGroup('kiselyov','Киселёвы',[
+ row('sisoy-kis','Сисой Пахомов','Киселёв','Харьково · умер в 1812','Сисой назван Киселёвым. В ревизии записаны сыновья Гаврила и Ефим.','ГАСО 10/1/142, двор № 20. '+archiveLink('5181c747-bf44-46ab-9f65-b1a3dfede056',1201)),
+ row('gavrila-kis','Гаврила Сысоев','','Харьково','Сын Сисоя, отец Емельяна.','Ревизии 1816 и 1850 годов. '+archiveLink('f99bb836-24ea-4f1b-bf29-54837ae089a0',353)),
+ row('efim-kis','Ефим Сысоев','','Харьково','Сын Сисоя.','ГАСО 10/1/142. '+archiveLink('5181c747-bf44-46ab-9f65-b1a3dfede056',1201)),
+ row('emelyan-kis','Емельян Гаврилович','','Харьково','Сын Гаврилы, отец Феодота.','ГАСО 10/3/115. '+archiveLink('f99bb836-24ea-4f1b-bf29-54837ae089a0',353))
+],[['sisoy-kis','gavrila-kis'],['sisoy-kis','efim-kis'],['gavrila-kis','emelyan-kis']]);
+const kovalev=addGroup('kovalev','Ковалёвы',[
+ kiselyov[4][3],
+ row('feodot-kov','Феодот Емельянович','','Харьково','Венчался с Феодорой Прохоровной в 1869 году.','Метрическая книга Колковичей. '+archiveLink('2115b3ec-f569-491f-9e6b-f3896ad7b109',483)),
+ row('feodora-pris','Феодора Прохоровна','','Приселье','Жена Феодота Емельяновича.','Метрическая книга Колковичей. '+archiveLink('2115b3ec-f569-491f-9e6b-f3896ad7b109',483)),
+ row('il-kov','Илиодор Феодотов','','1878 · Харьково','Сын Феодота.','Метрическая книга. '+archiveLink('b83593c9-b98e-460c-bba3-1364dd7944c1',603)),
+ row('iosif-kov','Иосиф Федотович','Ковалёв','1882 · Харьково','Сын Феодота. В деле 1928 года назван Иосифом Федотовичем Ковалёвым.','Метрика 1882 года; ГАСО Р-13/6/110. '+archiveLink('f13625de-0905-4f8e-9199-8943e18a49bf',674)),
+ row('grigory-kov','Григорий Феодотов','','1885 · Харьково','Сын Феодота.','Метрическая книга. '+archiveLink('87cdc17e-69ec-42cf-a970-e0ee69893c41',661)),
+ row('evfim-kov','Евфимий Феодотов','','1887 · Харьково','Сын Феодота.','Метрическая книга. '+archiveLink('794cc883-746e-47cf-a6df-0c80f880516f',631))
+],[['emelyan-kis','feodot-kov'],['feodot-kov','feodora-pris','marry'],...['il-kov','iosif-kov','grigory-kov','evfim-kov'].map(k=>['feodot-kov',k])]);
+const okunkov=addGroup('okunkov','Окуньковы',[
+ row('vasily-oku','Василий Антонович','Окуньков','Шилово','Отец Клавдии.','Метрика Клавдии, ЦГА Москвы 203/780/3584, № 2. '+archiveLink('4c5b5b3f-d610-4343-8c21-88565dc499d9',293)),
+ row('nat-oku','Наталья Алексеевна','','Шилово','Мать Клавдии.','Метрика Клавдии, ЦГА Москвы 203/780/3584, № 2. '+archiveLink('4c5b5b3f-d610-4343-8c21-88565dc499d9',293)),
+ row('klav-oku','Клавдия Васильевна','Окунькова','1907 · Шилово','Дочь Василия Антоновича и Натальи Алексеевны.','ЦГА Москвы 203/780/3584, № 2. '+archiveLink('4c5b5b3f-d610-4343-8c21-88565dc499d9',293)),
+ row('sofia-oku','Софья Васильевна','','Девичья фамилия уточняется','Связь с Окуньковыми из Шилова остаётся рабочей гипотезой. Метрика Софьи пока не найдена.','Семейные сведения; родство с Клавдией пока не доказано.')
+],[['vasily-oku','nat-oku','marry'],['vasily-oku','klav-oku'],['nat-oku','klav-oku'],['vasily-oku','sofia-oku','hyp']]);
+const lepikhov=combineGroups('lepikhov','Лепиховы',historical,n=>norm(n[4]).startsWith('лепих'),true);
+const achkasov=combineGroups('achkasov','Ачкасовы',historical,n=>norm(n[4]).startsWith('ачкасов'),true);
+const common=combineGroups('all','Общее древо',[...historical,nikolaev,kovalev,kiselyov,okunkov]);
+const treeTabs=[common,nikolaev,kovalev,kiselyov,lepikhov,oz,GROUPS.find(g=>g[0]==='mikh'),achkasov,okunkov].map(g=>GROUPS.indexOf(g));
+const allBranch=GROUPS.indexOf(common);
+const tabFocus={all:'ir',nikolaev:'vasily-nik',kovalev:'feodot-kov',kiselyov:'sisoy-kis',lepikhov:'petr',oz:'nefed',mikh:'mat',achkasov:'eg',okunkov:'klav-oku'};
+const initialKey=b=>GROUPS[b][4].find(n=>n[0]===tabFocus[GROUPS[b][0]])?.[0]||GROUPS[b][4][0][0];
+const visibleBranch=b=>treeTabs.includes(b)&&b!==allBranch;
 const people=new Map(),edges=[];
 GROUPS.forEach((g,b)=>{
  for(const n of g[4]){
@@ -183,7 +238,7 @@ const places=[
  ['Студеновка','Дворы № 359 и № 361 связывают семьи Лепиховых и Ожерельевых через браки дочерей.','ant mikh eflep evs',[]],
  ['Клённая Поляна','Так названо место в ранней записи 1650–1652 годов.','sty pavlik ery fed yuda',[]]
 ];
-let branch=0,id='ir',zoom=null,route='tree',all=false;
+let branch=allBranch,id='ir',zoom=null,route='tree',all=false;
 const mobile=()=>matchMedia('(max-width:760px)').matches;
 const docButton=i=>'<button class="entry" data-doc="'+i+'"><img loading="lazy" alt="" src="scans/'+docs[i][5][0]+'"><span>'+docs[i][2]+'<span>'+docs[i][1]+' · '+docs[i][0]+' ↗</span></span></button>';
 // Display the original photograph through a viewport. Coordinates refer to the full JPEG.
@@ -287,11 +342,13 @@ function render(){
  route=parts[0]||'tree';
  if(route==='person'&&people.has(parts[1])){
   id=parts[1];const bs=people.get(id).branches;
-  branch=bs.includes(+parts[2])?+parts[2]:bs.includes(branch)?branch:bs[0];
+  branch=parts[2]!==undefined&&bs.includes(+parts[2])?+parts[2]:bs.includes(branch)?branch:bs.find(visibleBranch)??bs[0];
   route='tree';
  }
  if(route==='people')all=true;
- if(parts[0]==='tree'){treeView.reset();branch=0;id='ir';zoom=null}
+ if(parts[0]==='tree'){
+  treeView.reset();branch=treeTabs.find(b=>GROUPS[b][0]===parts[1])??allBranch;id=initialKey(branch);zoom=null;
+ }
  if(route==='tree'&&parts[0]!=='person'&&!people.get(id).branches.includes(branch))branch=people.get(id).branches[0];
  if(!['people','timeline','places','docs','research'].includes(route))route='tree';
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+route));
@@ -319,8 +376,15 @@ function render(){
 }
 function tabs(){
  $('ozLinks').hidden=route!=='tree'||GROUPS[branch][0]!=='oz';
- $('tabs').innerHTML=(route==='people'?'<button data-branch="-1" class="'+(all?'active':'')+'">Все</button>':'')+GROUPS.map((g,i)=>!visibleBranch(i)?'':'<button data-branch="'+i+'" class="'+(i===branch&&(route==='tree'||!all)?'active':'')+'">'+g[1]+'</button>').join('');
+ const activeTreeTab=treeTabs.includes(branch)?branch:({0:allBranch,1:GROUPS.indexOf(lepikhov),3:GROUPS.indexOf(achkasov)}[branch]??allBranch);
+ if(route==='tree'){
+  $('tabs').innerHTML=treeTabs.map(b=>'<a href="#tree'+(b===allBranch?'':'/'+GROUPS[b][0])+'"'+(activeTreeTab===b?' class="active" aria-current="page"':'')+'>'+GROUPS[b][1]+'</a>').join('');
+ }else{
+  $('tabs').innerHTML='<button data-branch="-1" class="'+(all?'active':'')+'">Все</button>'+treeTabs.filter(visibleBranch).map(b=>'<button data-branch="'+b+'" class="'+(b===branch&&!all?'active':'')+'">'+GROUPS[b][1]+'</button>').join('');
+ }
  $('tabs').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ $('tree-caption').hidden=route!=='tree'||branch!==allBranch;
+
 }
 function select(k,b,showDetails=true){
  if(b==null)b=people.get(k).branches.includes(branch)?branch:people.get(k).branches[0];

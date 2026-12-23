@@ -188,3 +188,11 @@ footer{flex-wrap:wrap}
 .person .meta{font:500 14px Arial,sans-serif;fill:#53695f;font-variant-numeric:tabular-nums}
 .person.active .meta{fill:#f4d29f}
 .life{font:18px/1.35 Georgia,serif;color:#855729;margin:0 0 7px;font-variant-numeric:lining-nums}
+
+#tabs{flex-wrap:wrap;row-gap:5px}
+#tabs a{display:inline-flex;align-items:center;min-height:42px;padding:7px 12px;border:1px solid transparent;border-radius:4px;white-space:nowrap}
+#tabs a:hover{background:#eee7d7}
+#tabs a.active{background:#173f34;color:#fffbee;border-color:#173f34;font-weight:bold}
+#tree-caption{margin:0 0 14px;font-size:13px}
+#detail .source-link{text-decoration:underline;text-underline-offset:.18em}
+@media(max-width:620px){#tabs{gap:4px}#tabs a{font-size:13px;padding:6px 9px;min-height:38px}}
