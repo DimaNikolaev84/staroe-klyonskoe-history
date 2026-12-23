@@ -244,7 +244,7 @@ const treeView=(()=>{
    const fit=value.length*size>space?' textLength="'+space+'" lengthAdjust="spacingAndGlyphs"':'';
    return '<text text-anchor="middle" x="'+(photo?155:124)+'" y="'+y+'" class="'+cls+'"'+fit+'>'+esc(value)+'</text>';
   }
-  return '<g transform="translate('+p.x+' '+p.y+')" '+attrs(k,'person'+(onDirectLine?' direct-line':''))+'><rect width="'+W+'" height="'+H+'" rx="13"/>'+
+  return '<g transform="translate('+p.x+' '+p.y+')" '+attrs(k,'person'+(onDirectLine?' direct-line':''))+'><rect class="person-hit" pointer-events="all" width="'+W+'" height="'+H+'" rx="13"/>'+
    (photo?'<image x="10" y="12" width="54" height="76" preserveAspectRatio="xMidYMid slice" style="clip-path:ellipse(50% 50% at 50% 50%)" href="'+photo+'"/>':'')+
    label(last.toUpperCase(),26,'family',10)+label(first,54,'given',10)+label(chartYears(k),81,'meta',7.6)+'</g>'+ '<g transform="translate('+p.x+' '+p.y+')">'+foldControl(k)+'</g>';
  }
