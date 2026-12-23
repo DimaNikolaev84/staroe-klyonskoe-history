@@ -217,6 +217,18 @@ for(let i=0;i<common[5].length;i++){
  if(newer && ['hyp','hypkin'].includes(newer[2]))common[5][i]=newer;
 }
 const commonPeople=new Map(common[4].map(n=>[n[0],n]));
+// User-approved display hypotheses, never treated as proven parentage.
+const workingMotherPairs=[
+ ['ged-216','ivani'], ['ged-214','nik'], ['ged-506','emelyan-kis'],
+ ['ged-515','ged-75'], ['ged-600','art'], ['anna-oku','vasily-oku']
+];
+// No assumptions for known stepmothers or a spouse from a different marriage.
+for(const [mother,child] of workingMotherPairs){
+ if(commonPeople.has(mother)&&commonPeople.has(child)&&
+    !common[5].some(([a,b])=>a===mother&&b===child)){
+  common[5].push([mother,child,'hyp','Материнство — рабочее допущение, документом не подтверждено']);
+ }
+}
 const neighbors=new Map();
 for(const [a,b,t] of common[5]){
  if(t==='hypkin')continue;

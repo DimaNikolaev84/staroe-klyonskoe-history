@@ -300,8 +300,12 @@ const treeView=(()=>{
   for(const [child,links] of parents){
    const union=links.length===2&&unions.get(pair(links[0][0],links[1][0]));
    const lit=mode==='path'||links.some(([parent])=>directEdge(parent,child));
-   if(union&&links[0][1]===links[1][1]){
-    union.children.push({child,type:links[0][1],lit});
+   if(union){
+    // A missing type and an empty type both mean a recorded link.
+    // The junction reflects the least certain of the two parentage links.
+    const types=links.map(([,t])=>t||'');
+    const type=types.includes('hyp')?'hyp':types.includes('work')?'work':types.includes('family')?'family':'';
+    union.children.push({child,type,lit:lit&&!uncertain(type)});
    }else{
     for(const [parent,type] of links){
      const p=pos.get(parent);
@@ -314,7 +318,10 @@ const treeView=(()=>{
    const fork=y+H/2+5;
    svg+=edge('M'+x+' '+y+'V'+fork,'stem',children.some(c=>c.lit));
    svg+='<circle cx="'+x+'" cy="'+y+'" r="3.6" fill="#b88a47"/>';
-   for(const c of children)svg+=curve(x,fork,c.child,c.type,c.lit);
+   for(const c of children){
+    const caption=uncertain(c.type)?'<title>Связь с одним или обоими родителями требует подтверждения</title>':'';
+    svg+='<g data-union-child="'+c.child+'" data-union-confidence="'+(c.type||'recorded')+'">'+caption+curve(x,fork,c.child,c.type,c.lit)+'</g>';
+   }
   }
   model.svg=svg+nodes.map(n=>card(n,pos.get(n[0]),cardsOnLine.has(n[0]))).join('');
   return model;
