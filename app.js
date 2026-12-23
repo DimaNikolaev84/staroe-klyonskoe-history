@@ -317,7 +317,7 @@ const portraits={
  petr:{file:'СК00442_3.jpg',box:'1380 1270 615 861',label:'Пётр Никитович Лепихов'},
  ir:{file:'СК00442_6.jpg',box:'1105 532 1180 1652',label:'Ирина Зотовна Ожерельева'}
 };
-const treePortraitKeys=new Set(['pp','petr','ir','sty','yuda','alex']);
+const treePortraitKeys=new Set(['pp','petr','ir','sty','yuda','alex','phil','art','er','ivaner','ivani','nik']);
 function portraitThumb(key){
  return treePortraitKeys.has(key)?'portraits-web/'+key+'-thumb.webp':'';
 }
@@ -354,7 +354,13 @@ function archivePortraitMarkup(key,label){
 const reconstructedPortraits=Object.freeze({
  sty:{width:416,height:516,caption:'Художественная реконструкция · 1660-е годы'},
  yuda:{width:416,height:520,caption:'Художественная реконструкция · 1675 год. Мерин и пищаль упомянуты в записи о службе.'},
- alex:{width:416,height:520,caption:'Художественная реконструкция · около 1719 года'}
+ alex:{width:416,height:520,caption:'Художественная реконструкция · около 1719 года'},
+ phil:{width:416,height:520,caption:'Художественная реконструкция · не архивное фото'},
+ art:{width:416,height:520,caption:'Художественная реконструкция · не архивное фото'},
+ er:{width:416,height:520,caption:'Художественная реконструкция · не архивное фото'},
+ ivaner:{width:416,height:520,caption:'Художественная реконструкция · не архивное фото'},
+ ivani:{width:416,height:520,caption:'Художественная реконструкция · не архивное фото'},
+ nik:{width:416,height:520,caption:'Художественная реконструкция · не архивное фото'}
 });
 function reconstructedPortraitMarkup(key,label){
  if(!Object.hasOwn(reconstructedPortraits,key))return '';
