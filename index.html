@@ -37,6 +37,37 @@ html[data-archive-view="okunkov"] #family-home [data-family-screen="okunkov"]{di
 .family-archive-link{display:inline-block;margin-top:27px}
 .family-back{display:inline-block;margin-bottom:20px}
 @media(max-width:570px){.family-grid{grid-template-columns:1fr}.family-card{min-height:96px}.family-banner .wrap{padding:34px 0}.family-content{padding-bottom:32px}}
+/* The pedigree is the primary action; the surname cards are secondary. */
+.family-home-content .family-primary{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:112px;
+ padding:clamp(20px,4vw,36px);margin-bottom:clamp(24px,4vw,40px);border:1px solid #173f34;
+ border-radius:7px;background:#204e42;color:#fffbee;font:400 clamp(25px,4vw,48px)/1.07 Georgia,serif;
+}
+.family-home-content .family-primary:hover{background:#173f34;color:#fffbee}
+.family-primary-arrow{
+ display:grid;place-items:center;flex:none;width:clamp(34px,5vw,56px);aspect-ratio:1;
+ border:1px solid #d5c4a4;border-radius:50%;font:400 clamp(20px,3vw,32px)/1 Arial,sans-serif;color:#f4d29f;
+}
+.family-home-content .family-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.family-home-content .family-group+.family-group{margin-top:0}
+.family-home-content .family-side{margin:0 0 10px;font:700 13px/1.3 Arial,sans-serif;letter-spacing:.035em}
+.family-home-content .family-grid{gap:9px}
+.family-home-content .family-card{
+ min-height:82px;padding:12px;gap:3px 8px;align-content:center;
+}
+.family-home-content .family-name{font:400 clamp(17px,1.8vw,25px)/1.12 Georgia,serif;overflow-wrap:anywhere}
+.family-home-content .family-place{font-size:12px;line-height:1.35}
+.family-home-content .family-num{font-size:10px;line-height:1.65}
+.family-home-content .family-arrow{font-size:16px;line-height:1.2}
+@media(max-width:900px){.family-home-content .family-branches{grid-template-columns:1fr}}
+@media(max-width:480px){
+ .family-home-content .family-primary{min-height:96px}
+ .family-home-content .family-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .family-home-content .family-card{min-height:76px;padding:9px;gap:3px 5px}
+ .family-home-content .family-num{display:none}
+ .family-home-content .family-card{grid-template-columns:minmax(0,1fr) auto}
+ .family-home-content .family-place{grid-column:1/-1}
+}
 </style>
 <script>
 (()=>{const branchKeys=['nikolaev','kovalev','lepikhov','okunkov'];
@@ -54,9 +85,13 @@ setView();addEventListener('hashchange',setView);addEventListener('popstate',set
 <nav aria-label="Разделы архива"><a href="#home">Главная</a><a href="#tree">Древо</a><a href="#people">Люди</a><a href="#timeline">Хронология</a><a href="#places">Места</a><a href="#docs">Документы</a><a href="#research">Исследования</a></nav>
 </div></header>
 <section id="family-home" aria-label="Четыре ветви рода">
-<div data-family-screen="home"><div class="family-banner"><div class="wrap"><div class="kicker">Семейный архив</div><h1>Четыре ветви рода</h1><p>Семейное древо, места и документы. Выберите ветвь, чтобы начать.</p></div></div>
-<div class="wrap family-content"><div class="family-group"><h2 class="family-side">По отцовской линии</h2><div class="family-grid"><a class="family-card" href="#branch-nikolaev"><span class="family-num">01</span><span class="family-name">Николаевы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Линия Василия Яковлевича</span></a><a class="family-card" href="#branch-kovalev"><span class="family-num">02</span><span class="family-name">Ковалёвы-Киселёвы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Харьково · Смоленская губерния</span></a></div></div>
-<div class="family-group"><h2 class="family-side">По материнской линии</h2><div class="family-grid"><a class="family-card" href="#branch-lepikhov"><span class="family-num">03</span><span class="family-name">Лепиховы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Старое Клёнское · Ожерельевы и родственные линии</span></a><a class="family-card" href="#branch-okunkov"><span class="family-num">04</span><span class="family-name">Окуньковы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Шилово · Бронницкий уезд</span></a></div></div><a class="family-archive-link" href="#tree">Открыть прямых предков →</a></div></div>
+<div data-family-screen="home"><div class="family-banner"><div class="wrap"><div class="kicker">Семейный архив</div><h1>Четыре ветви рода</h1><p>Семейное древо, места и документы.</p></div></div>
+<div class="wrap family-content family-home-content">
+<a href="#tree" class="family-primary"><span>Открыть прямых предков</span><span class="family-primary-arrow" aria-hidden="true">→</span></a>
+<div class="family-branches">
+<div class="family-group"><h2 class="family-side">По отцовской линии</h2><div class="family-grid"><a class="family-card" href="#branch-nikolaev"><span class="family-num">01</span><span class="family-name">Николаевы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Линия Василия Яковлевича</span></a><a class="family-card" href="#branch-kovalev"><span class="family-num">02</span><span class="family-name">Ковалёвы-Киселёвы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Харьково · Смоленская губерния</span></a></div></div>
+<div class="family-group"><h2 class="family-side">По материнской линии</h2><div class="family-grid"><a class="family-card" href="#branch-lepikhov"><span class="family-num">03</span><span class="family-name">Лепиховы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Старое Клёнское · Ожерельевы и родственные линии</span></a><a class="family-card" href="#branch-okunkov"><span class="family-num">04</span><span class="family-name">Окуньковы</span><span class="family-arrow" aria-hidden="true">↗</span><span class="family-place">Шилово · Бронницкий уезд</span></a></div></div>
+</div></div></div>
 <div data-family-screen="nikolaev"><div class="family-banner"><div class="wrap"><div class="kicker">Отцовская линия</div><h1>Николаевы</h1></div></div><div class="wrap family-content"><a class="family-back" href="#home">← Все четыре ветви</a><p class="family-lead">Ветвь Василия Яковлевича Николаева (1919–1983), танкиста и кавалера ордена Красной Звезды.</p><ul class="family-records"><li>Василий Яковлевич и его отец Яков — отправная точка ветви.</li><li>Связь Якова с Трубниковом пока не подтверждена.</li><li><a href="#tree/nikolaev">Открыть ветвь на схеме →</a></li></ul></div></div>
 <div data-family-screen="kovalev"><div class="family-banner"><div class="wrap"><div class="kicker">Отцовская линия · Харьково</div><h1>Ковалёвы-Киселёвы</h1></div></div><div class="wrap family-content"><a class="family-back" href="#home">← Все четыре ветви</a><p class="family-lead">Феодот Емельянович и Феодора Прохоровна венчались в Колковичах в 1869 году. Он из Харькова, она из Приселья.</p><ul class="family-records"><li><a href="https://yandex.ru/archive/catalog/2115b3ec-f569-491f-9e6b-f3896ad7b109/483">Венчание Феодота и Феодоры · 1869</a></li><li><a href="https://yandex.ru/archive/catalog/b83593c9-b98e-460c-bba3-1364dd7944c1/603">Метрика Илиодора · 1878</a></li><li><a href="https://yandex.ru/archive/catalog/f13625de-0905-4f8e-9199-8943e18a49bf/674">Метрика Иосифа · 1882</a></li><li><a href="https://yandex.ru/archive/catalog/87cdc17e-69ec-42cf-a970-e0ee69893c41/661">Метрика Григория · 1885</a></li><li><a href="https://yandex.ru/archive/catalog/794cc883-746e-47cf-a6df-0c80f880516f/631">Метрика Евфимия · 1887</a></li><li><a href="#tree/kovalev">Открыть ветвь на схеме →</a></li></ul></div></div>
 <div data-family-screen="lepikhov"><div class="family-banner"><div class="wrap"><div class="kicker">Материнская линия · Старое Клёнское</div><h1>Лепиховы</h1></div></div><div class="wrap family-content"><a class="family-back" href="#home">← Все четыре ветви</a><p class="family-lead">Здесь собраны поколения Лепиховых и связанные с ними ветви Ожерельевых, Михалёвых и Ачкасовых.</p><ul class="family-records"><li><a href="#tree/lepikhov">Открыть ветвь на схеме →</a></li><li><a href="#docs">Смотреть документы Старого Клёнского →</a></li><li><a href="#research">Читать исследования и рабочие гипотезы →</a></li></ul></div></div>
