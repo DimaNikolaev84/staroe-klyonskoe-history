@@ -323,6 +323,12 @@ const treeView=(()=>{
   svg='<g transform="translate('+(left-radius)+' '+(top-radius)+')">'+svg+'</g>';
   return {svg:svg+card(people.get(id).n,pos.get(id),false),pos,width:left+right,height:top+70};
  }
+ // Unconnected research lines remain available in their surname tabs and profiles.
+ const mainFamily=new Set([full.focus]);
+ for(const k of mainFamily)for(const [a,b] of GROUPS[allBranch][5]){
+  if(k===a)mainFamily.add(b);
+  if(k===b)mainFamily.add(a);
+ }
  let previous;
  function draw(fit=false,anchor=null){
   if(previous!==id&&mode!=='family')zoom=null;
@@ -344,6 +350,10 @@ const treeView=(()=>{
    if(hidden.has(id)){folded.clear();hidden.clear()}
    nodes=members.filter(n=>!hidden.has(n[0]));
    lines=links.filter(([a,b])=>!hidden.has(a)&&!hidden.has(b));
+  }
+  if(mode==='family'&&branch===allBranch){
+   nodes=nodes.filter(n=>mainFamily.has(n[0]));
+   lines=lines.filter(([a,b])=>mainFamily.has(a)&&mainFamily.has(b));
   }
   if(mode==='up'||mode==='down'||mode==='fan'){
    const filter=lineage(edges,mode!=='down');
@@ -378,7 +388,7 @@ const treeView=(()=>{
   offsetX=px;offsetY=py;
   canvas.innerHTML='<svg width="'+(w*zoom+2*px)+'" height="'+(h*zoom+2*py)+'" aria-label="'+esc(title)+'"><g transform="translate('+px+' '+py+') scale('+zoom+')">'+svg+'</g></svg>';
   $('reset').textContent=Math.round(zoom*100)+'%';
-  const n=pos.get(id);
+  const n=pos.get(id)||pos.get(full.focus)||pos.values().next().value;
   // Keep the selected person's siblings in view whenever the row fits.
   const relatives=new Set([id]);
   const parents=new Set(lines.filter(([,b,t])=>b===id&&vertical(t)).map(([a])=>a));
@@ -387,7 +397,7 @@ const treeView=(()=>{
    if(t==='marry'&&(a===id||b===id))relatives.add(a===id?b:a);
   }
   const xs=[...relatives].filter(k=>pos.has(k)).map(k=>pos.get(k).x);
-  const left=Math.min(...xs),right=Math.max(...xs);
+  const left=xs.length?Math.min(...xs):n.x,right=xs.length?Math.max(...xs):n.x;
   const focus=zoom*(right-left+W)<=cw-4?(left+right)/2:
    couple&&zoom*span(pair)<=cw?(pos.get(pair[0]).x+pos.get(pair[1]).x)/2:n.x;
   if(anchor)canvas.scrollTo(px+anchor.x*zoom-anchor.mx,py+anchor.y*zoom-anchor.my);
@@ -429,4 +439,5 @@ const treeView=(()=>{
  return {draw,reset,showDetails:()=>mode==='family'};
 })();
 render();
+
 
