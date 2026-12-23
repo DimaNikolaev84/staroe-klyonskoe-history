@@ -3,8 +3,8 @@ const treeView=(()=>{
  const W=248,H=100,step=270,row=168;
  let mode='family',origin,overview,offsetX=0,offsetY=0;
  const folded=new Set();
- const uncertain=t=>t==='work'||t==='hyp';
- const vertical=t=>!t||t==='family'||uncertain(t);
+ const uncertain=t=>t==='work'||t==='hyp'||t==='hypkin';
+ const vertical=t=>!t||t==='family'||t==='hyp'||t==='work';
  // Spouse order is independent of the order in which relatives were entered.
  const mothers=new Set(['marfa','ir','mat','anna-prokopievna-oz','epis']);
  const parentOrder=(a,b)=>Number(mothers.has(a))-Number(mothers.has(b));
@@ -41,7 +41,7 @@ const treeView=(()=>{
   let k=origin;
   const labels=path.map(([a,b,t])=>{
    const down=k===a;k=down?b:a;
-   return ({marry:'брак',kin:'родственная связь'}[t]||
+   return ({marry:'брак',kin:'родственная связь',hypkin:'возможное родство'}[t]||
     (down?'ребёнок':'родитель')+(t==='family'?' (по семейным сведениям)':uncertain(t)?' (версия)':''));
   });
   const summary=[];
@@ -89,7 +89,7 @@ const treeView=(()=>{
   const family=GROUPS[branch];
   const levels=mode==='family'?generations(family[4].map(n=>n[0]),family[5]):generations(keys,lines);
   const firstLevel=Math.min(...keys.map(k=>levels.get(k)));
-  let width=0,height=0;
+  let width=0,height=0,shelfX=0,shelfY=0,shelfH=0;
   while(remaining.size){
    const root=remaining.values().next().value;
    const ranks=new Map([[root,levels.get(root)]]);
@@ -160,11 +160,14 @@ const treeView=(()=>{
    const xs=[...ranks.keys()].map(k=>pos.get(k).x);
    const left=Math.min(...xs),right=Math.max(...xs)+W;
    const offset=(lo-firstLevel)*row;
+   const blockW=right-left+48,blockH=offset+(hi-lo)*row+H+40;
+   if(branch===allBranch&&shelfX&&shelfX+blockW>9000){shelfY+=shelfH+80;shelfX=0;shelfH=0;}
    for(const k of ranks.keys()){
-    pos.get(k).x+=width-left+24;
-    pos.get(k).y+=offset;
+    pos.get(k).x+=shelfX-left+24;
+    pos.get(k).y+=shelfY+offset;
    }
-   width+=right-left+48;height=Math.max(height,offset+(hi-lo)*row+H+40);
+   shelfX+=blockW;shelfH=Math.max(shelfH,blockH);
+   width=Math.max(width,shelfX);height=Math.max(height,shelfY+blockH);
   }
   // Lay out the proposed branch consistently in both family views.
   const nikita=pos.get('mikita-stepanov-oz'), elder=pos.get('stenka-oz');
@@ -220,7 +223,7 @@ const treeView=(()=>{
  canvas.addEventListener('click',toggleFold);
  canvas.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key))toggleFold(e)});
  function attrs(k,cls){
-  return 'class="'+cls+(k===id?' active':'')+'" role="button" aria-pressed="'+(k===id)+'" aria-label="'+esc(name(k)+' · '+years(k))+'" tabindex="0" data-id="'+k+'"';
+  return 'class="'+cls+(k===id?' active':'')+'" role="button" aria-pressed="'+(k===id)+'" aria-label="'+esc(name(k)+' · '+chartYears(k))+'" tabindex="0" data-id="'+k+'"';
  }
  function card(n,p,ancestor){
   const [k,,,first,last]=n;
@@ -231,7 +234,7 @@ const treeView=(()=>{
   }
   return '<g transform="translate('+p.x+' '+p.y+')" '+attrs(k,'person'+(ancestor?' ancestor':''))+'><rect width="'+W+'" height="'+H+'" rx="13"/>'+
    (photo?'<image x="10" y="12" width="54" height="76" preserveAspectRatio="xMidYMid slice" style="clip-path:ellipse(50% 50% at 50% 50%)" href="'+photo+'"/>':'')+
-   label(last.toUpperCase(),26,'family',10)+label(first,54,'given',10)+label(years(k),81,'meta',7.6)+'</g>'+ '<g transform="translate('+p.x+' '+p.y+')">'+foldControl(k)+'</g>';
+   label(last.toUpperCase(),26,'family',10)+label(first,54,'given',10)+label(chartYears(k),81,'meta',7.6)+'</g>'+ '<g transform="translate('+p.x+' '+p.y+')">'+foldControl(k)+'</g>';
  }
  function diagram(nodes,lines){
   const model=layout(nodes.map(n=>n[0]),lines),{pos}=model;
@@ -252,6 +255,10 @@ const treeView=(()=>{
     continue;
    }
    const A=pos.get(a),B=pos.get(b);
+   if(t==='hypkin'){
+    const left=A.x+W/2,right=B.x+W/2,y=A.y+H/2,v=B.y+H/2;
+    svg+=edge('M'+left+' '+y+'L'+right+' '+v,t,mode==='path');continue;
+   }
    const left=Math.min(A.x,B.x)+W,right=Math.max(A.x,B.x),y=A.y+H/2;
    svg+=edge('M'+left+' '+y+'H'+right,t,mode==='path');
    if(t==='marry')unions.set(pair(a,b),{x:(left+right)/2,y,children:[]});
@@ -422,3 +429,4 @@ const treeView=(()=>{
  return {draw,reset,showDetails:()=>mode==='family'};
 })();
 render();
+

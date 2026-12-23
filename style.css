@@ -196,3 +196,6 @@ footer{flex-wrap:wrap}
 #tree-caption{margin:0 0 14px;font-size:13px}
 #detail .source-link{text-decoration:underline;text-underline-offset:.18em}
 @media(max-width:620px){#tabs{gap:4px}#tabs a{font-size:13px;padding:6px 9px;min-height:38px}}
+
+
+.edge.hypkin{stroke:#ad593c;stroke-dasharray:6 5}

@@ -197,15 +197,71 @@ const okunkov=addGroup('okunkov','Окуньковы',[
  row('klav-oku','Клавдия Васильевна','Окунькова','1907 · Шилово','Дочь Василия Антоновича и Натальи Алексеевны.','ЦГА Москвы 203/780/3584, № 2. '+archiveLink('4c5b5b3f-d610-4343-8c21-88565dc499d9',293)),
  row('sofia-oku','Софья Васильевна','','Девичья фамилия уточняется','Связь с Окуньковыми из Шилова остаётся рабочей гипотезой. Метрика Софьи пока не найдена.','Семейные сведения; родство с Клавдией пока не доказано.')
 ],[['vasily-oku','nat-oku','marry'],['vasily-oku','klav-oku'],['nat-oku','klav-oku'],['vasily-oku','sofia-oku','hyp']]);
-const lepikhov=combineGroups('lepikhov','Лепиховы',historical,n=>norm(n[4]).startsWith('лепих'),true);
-const achkasov=combineGroups('achkasov','Ачкасовы',historical,n=>norm(n[4]).startsWith('ачкасов'),true);
-const common=combineGroups('all','Общее древо',[...historical,nikolaev,kovalev,kiselyov,okunkov]);
-const treeTabs=[common,nikolaev,kovalev,kiselyov,lepikhov,oz,GROUPS.find(g=>g[0]==='mikh'),achkasov,okunkov].map(g=>GROUPS.indexOf(g));
+const full=FAMILY_EXPANSION;
+const privateDatesExcluded=new Set(full.recent);
+const datesAdded=new Map(full.people.map(n=>[n[0],n[8]]));
+const imported=addGroup('imported','Из полного семейного древа',full.people,full.edges);
+// Keep older links to cards and preserve the original document and portrait records.
+const common=combineGroups('all','Общее древо',[...historical,nikolaev,kovalev,kiselyov,okunkov,imported]);
+const expansions=new Map(full.people.map(n=>[n[0],n]));
+for(const n of common[4]){
+ const add=expansions.get(n[0]);
+ if(!add)continue;
+ if(!n[4]&&add[4])n[4]=add[4];
+ if(add[6]&&['yakov-nik','sofia-oku','feodot-kov','gavrila-kis','grigory-kov','sisoy-kis'].includes(n[0]))n[6]=add[6]+' '+n[6];
+}
+const fullEdges=new Map(full.edges.map(e=>[e[0]+'/'+e[1],e]));
+// A historical hypothesis takes priority over an older, less explicit version.
+for(let i=0;i<common[5].length;i++){
+ const e=common[5][i], newer=fullEdges.get(e[0]+'/'+e[1]);
+ if(newer && ['hyp','hypkin'].includes(newer[2]))common[5][i]=newer;
+}
+const commonPeople=new Map(common[4].map(n=>[n[0],n]));
+const neighbors=new Map();
+for(const [a,b,t] of common[5]){
+ if(t==='hypkin')continue;
+ for(const [x,y] of [[a,b],[b,a]]){if(!neighbors.has(x))neighbors.set(x,[]);neighbors.get(x).push(y)}
+}
+function populate(g,test,extra=[],depth=2){
+ const starters=new Set([...g[4].map(n=>n[0]),...extra]);
+ for(const n of common[4])if(test(norm(n[4])))starters.add(n[0]);
+ // Carry spouses and unnamed children shown next to the named lineage, not unrelated surnames.
+ const seen=new Set(starters);let frontier=[...starters];
+ for(let i=0;i<depth;i++){
+  const next=[];
+  for(const k of frontier)for(const x of neighbors.get(k)||[]){
+   if(seen.has(x)||privateDatesExcluded.has(x))continue;
+   const n=commonPeople.get(x);
+   const paired=common[5].some(([a,b,t])=>t==='marry'&&((a===x&&b===k)||(a===k&&b===x)));
+   if(n&&(!n[4]||paired&&i===0)){seen.add(x);next.push(x)}
+  }
+  frontier=next;
+ }
+ g[4]=common[4].filter(n=>seen.has(n[0])&&!privateDatesExcluded.has(n[0]));
+ const keys=new Set(g[4].map(n=>n[0]));
+ g[5]=common[5].filter(([a,b])=>keys.has(a)&&keys.has(b));
+ return g;
+}
+const lepikhov=populate(addGroup('lepikhov','Лепиховы',[],[]),s=>s.startsWith('лепих'));
+const achkasov=populate(addGroup('achkasov','Ачкасовы',[],[]),s=>s.startsWith('ачкасов'));
+const mikhGroup=populate(GROUPS.find(g=>g[0]==='mikh'),s=>s.startsWith('михалев'));
+populate(oz,s=>s.startsWith('ожерельев'));
+populate(okunkov,s=>s.startsWith('окуньков')||s.startsWith('окунев')||s.startsWith('губкин'),['sofia-oku'],3);
+populate(nikolaev,s=>s.startsWith('николаев'),[],2);
+kovalev[1]='Ковалёвы–Киселёвы';
+populate(kovalev,s=>s.startsWith('ковалев')||s.startsWith('киселев'),kiselyov[4].map(n=>n[0]).concat(['ged-502','ged-501','ged-512','ged-523','ged-526','ged-83']),5);
+const umrikhin=populate(addGroup('umrikhin','Умрихины',[],[]),s=>s.startsWith('умрихин'));
+const tsvetkov=populate(addGroup('tsvetkov','Цветковы',[],[]),s=>s.startsWith('цветков'),['sofia-oku'],1);
+const pr=populate(addGroup('priselie','Приселье',[],[]),()=>false,['ged-83','feodora-pris','ged-703','ged-533'],5);
+const popov=populate(addGroup('popov','Поповы',[],[]),s=>s.startsWith('попов'));
+const treeTabs=[common,nikolaev,kovalev,lepikhov,oz,mikhGroup,achkasov,okunkov,pr,umrikhin,tsvetkov,popov].map(g=>GROUPS.indexOf(g));
 const allBranch=GROUPS.indexOf(common);
-const tabFocus={all:'ir',nikolaev:'vasily-nik',kovalev:'feodot-kov',kiselyov:'sisoy-kis',lepikhov:'petr',oz:'nefed',mikh:'mat',achkasov:'eg',okunkov:'klav-oku'};
+const tabFocus={all:full.focus,nikolaev:'vasily-nik',kovalev:'sisoy-kis',lepikhov:'petr',oz:'nefed',mikh:'mat',achkasov:'eg',okunkov:'klav-oku',priselie:'ged-83',tsvetkov:'sofia-oku'};
 const initialKey=b=>GROUPS[b][4].find(n=>n[0]===tabFocus[GROUPS[b][0]])?.[0]||GROUPS[b][4][0][0];
 const visibleBranch=b=>treeTabs.includes(b)&&b!==allBranch;
 const people=new Map(),edges=[];
+// Prefer the expanded record for the global graph, then append legacy-only edges.
+for(const e of common[5])edges.push(e);
 GROUPS.forEach((g,b)=>{
  for(const n of g[4]){
   if(!people.has(n[0])) people.set(n[0],{n,branches:[],records:[]});
@@ -238,7 +294,7 @@ const places=[
  ['Студеновка','Дворы № 359 и № 361 связывают семьи Лепиховых и Ожерельевых через браки дочерей.','ant mikh eflep evs',[]],
  ['Клённая Поляна','Так названо место в ранней записи 1650–1652 годов.','sty pavlik ery fed yuda',[]]
 ];
-let branch=allBranch,id='ir',zoom=null,route='tree',all=false;
+let branch=allBranch,id=full.focus,zoom=null,route='tree',all=false;
 const mobile=()=>matchMedia('(max-width:760px)').matches;
 const docButton=i=>'<button class="entry" data-doc="'+i+'"><img loading="lazy" alt="" src="scans/'+docs[i][5][0]+'"><span>'+docs[i][2]+'<span>'+docs[i][1]+' · '+docs[i][0]+' ↗</span></span></button>';
 // Display the original photograph through a viewport. Coordinates refer to the full JPEG.
@@ -292,15 +348,17 @@ function reconstructedPortraitMarkup(key,label){
  return '<figure class="archive-portrait"><img src="portraits-reconstructed/'+key+'.webp" width="'+width+'" height="'+height+'" loading="lazy" decoding="async" alt="Художественная реконструкция: '+esc(label)+'"><figcaption>'+esc(caption)+'</figcaption></figure>';
 }
 
+function chartYears(k){return privateDatesExcluded.has(k)?'':(datesAdded.get(k)||{'il-kov':'род. 1878','evfim-kov':'род. 1887','grigory-kov':'род. январь 1885'}[k]||years(k));}
 function detail(){
  const {n,branches,records}=people.get(id);
+ const more=expansions.get(id);
  const profile=profiles[id];
  const subtitle=n[5].split(' · ').filter(part=>!/^([0-9]{4}|ок\.|род\.|родился|умер до|венчание)/.test(part)).join(' · ');
  const parents=edges.filter(([a,b,t])=>b===id&&(!t||t==='family')).map(([a])=>a);
  const siblings=[...new Set(edges.filter(([a,b,t])=>parents.includes(a)&&b!==id&&(!t||t==='family')).map(([,b])=>b))];
  const relations=edges.filter(([a,b])=>a===id||b===id).map(([a,b,t,label])=>{
   const other=a===id?b:a;
-  const kind=label||{family:(a===id?'Ребёнок':'Родитель')+' · по семейным сведениям',hyp:'Гипотеза',work:'Рабочая версия',marry:'Брак',kin:'Родственная связь'}[t]||(a===id?'Ребёнок':'Родитель');
+  const kind=label||{family:(a===id?'Ребёнок':'Родитель')+' · по семейным сведениям',hyp:'Гипотеза',hypkin:'Возможное родство',work:'Рабочая версия',marry:'Брак',kin:'Родственная связь'}[t]||(a===id?'Ребёнок':'Родитель');
   return '<a class="entry" href="#person/'+other+'">'+portrait(other)+'<span>'+name(other)+'<span>'+kind+'</span></span></a>';
  }).join('');
  const papers=docs.map((d,i)=>related(d[4],id)?docButton(i):'').join('');
@@ -309,14 +367,14 @@ function detail(){
  (portraits[id]?'<button class="memorial" title="Открыть исходный снимок" data-portrait="'+id+'">'+portrait(id)+'<span>'+(portraits[id].source||'Фото с памятника')+' ↗</span></button>':'')+
  archivePortraitMarkup(id,portraits[id]?.label||name(id))+
  reconstructedPortraitMarkup(id,name(id))+
- '<h2>'+n[3]+'<br>'+n[4]+'</h2><div class="life">'+years(id)+'</div>'+(subtitle?'<div class="muted">'+subtitle+'</div>':'')+'<p>'+n[6]+'</p>'+
+ '<h2>'+n[3]+'<br>'+n[4]+'</h2><div class="life">'+chartYears(id)+'</div>'+(subtitle?'<div class="muted">'+subtitle+'</div>':'')+'<p>'+n[6]+'</p>'+
  (profile?block(profile[0],serviceQuote(id)+'<p>'+esc(profile[1])+'</p><p class="muted">'+esc(profile[2])+'</p>'):'')+
  (route==='people'?'<a class="chip primary" href="#person/'+id+'">На схему →</a>':'')+
  (id==='gp'?block('Награды','<p>'+extracts[15]+'</p>'):'')+
  block('Родственные связи',relations)+block('Документы',papers)+block('Братья и сёстры',siblings.map(link).join(''))+
  block('Ветви',branches.filter(visibleBranch).map(b=>'<button class="chip" data-branch="'+b+'" data-keep="1">'+GROUPS[b][1]+'</button>').join(''))+
  block('События',events.filter(e=>related(e[3],id)).map(e=>'<p><b>'+e[0]+'</b> · '+e[1]+'</p>').join(''))+
- block('Датировка',lifeDates[id]?.[1])+block('Источники',records.map((r,i)=>(i?'<p>'+r[6]+'</p>':'')+'<p class="muted">'+r[7]+'</p>').join(''))+
+ block('Датировка',[datesAdded.get(id)&&esc(datesAdded.get(id)),lifeDates[id]?.[1]].filter(Boolean).join('<br>'))+block('Источники',records.map((r,i)=>(i?'<p>'+r[6]+'</p>':'')+'<p class="muted">'+r[7]+'</p>').join(''))+
  '<a class="chip" href="#research">Семьи и источники ↗</a>';
  $('detail').scrollTop=0;
  $('copy').onclick=async()=>{
@@ -333,7 +391,7 @@ function list(){
   const hay=norm(name(k)+' '+(aliases[k]||''));
   return (all||words[0]||p.branches.includes(branch))&&words.every(w=>hay.includes(w));
  }).sort((a,b)=>a[1].n[4].localeCompare(b[1].n[4],'ru'));
- $('register').innerHTML='<small>Найдено · '+items.length+'</small>'+items.map(([k,p])=>'<button data-id="'+k+'" class="entry '+(id===k?'active':'')+'">'+portrait(k)+'<span>'+name(k)+'<span>'+[years(k),p.branches.filter(visibleBranch).map(b=>GROUPS[b][1]).join(' / ')].filter(Boolean).join(' · ')+'</span></span></button>').join('')+
+ $('register').innerHTML='<small>Найдено · '+items.length+'</small>'+items.map(([k,p])=>'<button data-id="'+k+'" class="entry '+(id===k?'active':'')+'">'+portrait(k)+'<span>'+name(k)+'<span>'+[chartYears(k),p.branches.filter(visibleBranch).map(b=>GROUPS[b][1]).join(' / ')].filter(Boolean).join(' · ')+'</span></span></button>').join('')+
  (!items.length?'<p>Совпадений нет. Попробуйте часть имени или фамилии.</p>':'');
 }
 function render(){
@@ -347,7 +405,7 @@ function render(){
  }
  if(route==='people')all=true;
  if(parts[0]==='tree'){
-  treeView.reset();branch=treeTabs.find(b=>GROUPS[b][0]===parts[1])??allBranch;id=initialKey(branch);zoom=null;
+  treeView.reset();branch=treeTabs.find(b=>GROUPS[b][0]===(parts[1]==='kiselyov'?'kovalev':parts[1]))??allBranch;id=initialKey(branch);zoom=null;
  }
  if(route==='tree'&&parts[0]!=='person'&&!people.get(id).branches.includes(branch))branch=people.get(id).branches[0];
  if(!['people','timeline','places','docs','research'].includes(route))route='tree';
@@ -376,14 +434,16 @@ function render(){
 }
 function tabs(){
  $('ozLinks').hidden=route!=='tree'||GROUPS[branch][0]!=='oz';
- const activeTreeTab=treeTabs.includes(branch)?branch:({0:allBranch,1:GROUPS.indexOf(lepikhov),3:GROUPS.indexOf(achkasov)}[branch]??allBranch);
+ const activeTreeTab=treeTabs.includes(branch)?branch:({0:allBranch,1:GROUPS.indexOf(lepikhov),3:GROUPS.indexOf(achkasov),[GROUPS.indexOf(kiselyov)]:GROUPS.indexOf(kovalev)}[branch]??allBranch);
  if(route==='tree'){
   $('tabs').innerHTML=treeTabs.map(b=>'<a href="#tree'+(b===allBranch?'':'/'+GROUPS[b][0])+'"'+(activeTreeTab===b?' class="active" aria-current="page"':'')+'>'+GROUPS[b][1]+'</a>').join('');
  }else{
   $('tabs').innerHTML='<button data-branch="-1" class="'+(all?'active':'')+'">Все</button>'+treeTabs.filter(visibleBranch).map(b=>'<button data-branch="'+b+'" class="'+(b===branch&&!all?'active':'')+'">'+GROUPS[b][1]+'</button>').join('');
  }
  $('tabs').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
- $('tree-caption').hidden=route!=='tree'||branch!==allBranch;
+ const c=$('tree-caption');
+ c.hidden=route!=='tree'||![allBranch,GROUPS.indexOf(kovalev),GROUPS.indexOf(okunkov),GROUPS.indexOf(nikolaev)].includes(branch);
+ c.textContent=branch===allBranch?'От предков до Дмитрия и Ирины. Пунктиром отмечены гипотезы; неподтверждённые отождествления не объединены.':branch===GROUPS.indexOf(kovalev)?'Две линии от Сисоя: через Гаврилу к Ковалёвым, через Ефима к Киселёвым. Когда появилась фамилия Ковалёв, пока не установлено.':branch===GROUPS.indexOf(okunkov)?'Софья Васильевна и семья из Шилова соединены пунктиром: родство не доказано.': 'Трубниково — направление поиска Якова, а не подтверждённое место его рождения.';
 
 }
 function select(k,b,showDetails=true){
@@ -477,3 +537,4 @@ $('full').onclick=()=>{
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').open&&document.body.classList.contains('expanded'))$('full').click()});
 window.onresize=()=>{if(canvas.clientWidth)draw()};
 window.onhashchange=()=>{document.body.classList.remove('expanded');render()};
+
